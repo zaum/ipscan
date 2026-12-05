@@ -14,6 +14,7 @@ import net.azib.ipscan.core.state.StateMachine;
 import net.azib.ipscan.fetchers.CommentFetcher;
 import net.azib.ipscan.fetchers.Fetcher;
 import net.azib.ipscan.fetchers.FetcherRegistry;
+import net.azib.ipscan.fetchers.MACFetcher;
 import net.azib.ipscan.fetchers.OpenerColumnFetcher;
 import net.azib.ipscan.fetchers.OpenerLaunchFetcher;
 import net.azib.ipscan.gui.DetailsWindow;
@@ -40,6 +41,7 @@ public class CommandsMenuActions {
 	public Delete delete;
 	public Rescan rescan;
 	public CopyIP copyIP;
+	public CopyMAC copyMAC;
 	public CopyIPDetails copyIPDetails;
 	public ShowOpenersMenu showOpenersMenu;
 	public EditOpeners editOpeners;
@@ -47,11 +49,12 @@ public class CommandsMenuActions {
 	public OpenBy openBy;
 	public SetDefaultOpener setDefaultOpener;
 
-	public CommandsMenuActions(Details details, Delete delete, Rescan rescan, CopyIP copyIP, CopyIPDetails copyIPDetails, ShowOpenersMenu showOpenersMenu, EditOpeners editOpeners, SelectOpener selectOpener, OpenBy openBy, SetDefaultOpener setDefaultOpener) {
+	public CommandsMenuActions(Details details, Delete delete, Rescan rescan, CopyIP copyIP, CopyMAC copyMAC, CopyIPDetails copyIPDetails, ShowOpenersMenu showOpenersMenu, EditOpeners editOpeners, SelectOpener selectOpener, OpenBy openBy, SetDefaultOpener setDefaultOpener) {
 		this.details = details;
 		this.delete = delete;
 		this.rescan = rescan;
 		this.copyIP = copyIP;
+		this.copyMAC = copyMAC;
 		this.copyIPDetails = copyIPDetails;
 		this.showOpenersMenu = showOpenersMenu;
 		this.editOpeners = editOpeners;
@@ -147,15 +150,31 @@ public class CommandsMenuActions {
 	public static final class Rescan implements Listener {
 		private final ResultTable resultTable;
 		private final StateMachine stateMachine;
+		private final StartStopScanningAction startStopScanningAction;
 
-		public Rescan(ResultTable resultTable, StateMachine stateMachine) {
+		public Rescan(ResultTable resultTable, StateMachine stateMachine, StartStopScanningAction startStopScanningAction) {
 			this.resultTable = resultTable;
 			this.stateMachine = stateMachine;
+			this.startStopScanningAction = startStopScanningAction;
 		}
 
 		public void handleEvent(Event event) {
 			checkSelection(resultTable);
-			stateMachine.rescan();
+			if (stateMachine.inState(ScanningState.IDLE)) {
+				stateMachine.rescan();
+			}
+			else if (stateMachine.inState(ScanningState.STOPPING)) {
+				// the rescan has run out of addresses, but can be resumed with more of them
+				if (startStopScanningAction.addSelectionToRescan() && !stateMachine.resumeScanning()
+						&& stateMachine.inState(ScanningState.IDLE)) {
+					// it finished in the meantime - start a new rescan of the same selection
+					stateMachine.rescan();
+				}
+			}
+			else if (stateMachine.inState(ScanningState.SCANNING)) {
+				// add more IPs to the rescan that is still in progress
+				startStopScanningAction.addSelectionToRescan();
+			}
 		}
 	}
 	
@@ -180,9 +199,27 @@ public class CommandsMenuActions {
 				// if selected from the menu, check selection
 				checkSelection(resultTable);
 			}
-			var clipboard = new Clipboard(event.display);
-			clipboard.setContents(new Object[] {resultTable.getItem(resultTable.getSelectionIndex()).getText()}, new Transfer[] {TextTransfer.getInstance()});
-			clipboard.dispose();
+			copyToClipboard(event, resultTable.getItem(resultTable.getSelectionIndex()).getText());
+		}
+	}
+
+	/**
+	 * Copies the MAC address of the selected result to the clipboard.
+	 */
+	public static final class CopyMAC implements Listener {
+		private final ResultTable resultTable;
+
+		public CopyMAC(ResultTable resultTable) {
+			this.resultTable = resultTable;
+		}
+
+		public void handleEvent(Event event) {
+			checkSelection(resultTable);
+			var fetcherIndex = resultTable.getScanningResults().getFetcherIndex(MACFetcher.ID);
+			if (fetcherIndex < 0) return;
+
+			var value = resultTable.getSelectedResult().getValues().get(fetcherIndex);
+			copyToClipboard(event, value != null ? value.toString() : "");
 		}
 	}
 	
@@ -195,10 +232,14 @@ public class CommandsMenuActions {
 
 		public void handleEvent(Event event) {
 			checkSelection(resultTable);
-			var clipboard = new Clipboard(event.display);
-			clipboard.setContents(new Object[] {resultTable.getSelectedResult().toString()}, new Transfer[] {TextTransfer.getInstance()});
-			clipboard.dispose();
+			copyToClipboard(event, resultTable.getSelectedResult().toString());
 		}
+	}
+
+	private static void copyToClipboard(Event event, String text) {
+		var clipboard = new Clipboard(event.display);
+		clipboard.setContents(new Object[] {text}, new Transfer[] {TextTransfer.getInstance()});
+		clipboard.dispose();
 	}
 	
 	public static final class ShowOpenersMenu implements Listener {

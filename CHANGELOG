@@ -1,3 +1,51 @@
+3.12.2:
+- Windows installer: Italian and Spanish translations and file properties #562
+- Windows: default silent install and uninstall to the current user when no install mode is specified #561
+- Windows: rebuild launcher to avoid concatenation in the installer, hopefully flagging less virus heuristics #565
+- Enable Comments fetcher by default for new users
+- Fix loading of results exported from other feeders than IP Range #387
+- Open dialogs on the same monitor as the main window, even if it is above or to the left of the primary one #346
+- Do not restore the main window outside of the visible area, e.g. after disconnecting an external screen #393
+- Show comments stored by MAC address regardless of the order of columns #419
+- Windows: pass IPv4 addresses to ICMP and ARP APIs as plain integers, which may fix bogus alive hosts and MAC addresses #337 #395 #488
+- Fix reverse IP ranges (start > end) scanning past the end when crossing a byte boundary
+- IP List File feeder: detect the network interface for all hosts, not only the first one
+- Linux: fix leaking of file descriptors when reading the ARP table
+- TCP pinger: fix possible hanging after a very fast reply and keep probing the port that has responded
+- UDP pinger: count actual UDP replies as alive
+- Hostname fetcher: accept hostnames that resolve to multiple addresses, e.g. both IPv4 and IPv6
+- Do not use 100% of a CPU core while waiting for a free thread if thread delay is 0
+- Updated translations for all languages
+
+3.12.1:
+- Do not report a host as dead when pinging fails with an I/O error
+- Enable MAC and MAC Vendor fetchers by default for new users
+- Copy MAC address from the results menu when the MAC fetcher is active
+- Fix inflated ping times when ARP is used in addition to the selected pinger
+- Default to 100 threads again, as virtual threads get pinned to number of CPU cores, especially on Windows
+- Windows:
+    - force to uninstall a previous version before installing a new one with different admin rights
+    - fix IPv6 pinging (address family, reply layout, and scope ID)
+    - security: prevent command injection through Windows terminal openers
+    - use the actual version in installer metadata
+    - show fatal startup errors instead of failing silently
+    - handle ICMP API failures and size IPv6 reply buffers correctly
+    - fix a crash when moving the window between monitors with different scaling
+
+3.12.0:
+- Windows: fix a crash when displaying some dialog boxes due to a missing library
+- Mac: explicitly require macOS 11 or newer and show a clear error instead of failing to launch
+- Switch upgrading users to unlimited virtual threads
+- Rescan now works for multiple IPs in succession
+- Polish translation added
+- Display each fetcher results as they arrive, not only after all fetchers have finished
+- Improve LAN ping TTL reporting if the host only responds to ARP and not ICMP/TCP/UDP
+- Updated MAC vendors
+
+3.11.0:
+There are rumors of this build circulating on the Internet, but it is not an official release.
+It was never released to the public and is not supported. Please do not use it.
+
 3.10.0:
 - Minimum required Java is now 21, due to updated SWT
 - Bundle Java 25 with Windows and Mac builds

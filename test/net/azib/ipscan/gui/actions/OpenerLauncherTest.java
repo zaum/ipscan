@@ -113,20 +113,22 @@ public class OpenerLauncherTest {
 	}
 
 	@Test
-	public void testSanitizeForCmd() {
-		// normal values are wrapped in double quotes (cmd.exe ignores single quotes!)
-		assertEquals("\"hostname\"", OpenerLauncher.sanitizeForCmd("hostname"));
-		assertEquals("\"192.168.1.1\"", OpenerLauncher.sanitizeForCmd("192.168.1.1"));
+	public void testSanitizeForWindowsCmd() {
+		// values are wrapped in double quotes, which protect most cmd.exe metacharacters
+		assertEquals("\"hostname\"", OpenerLauncher.sanitizeForWindowsCmd("hostname"));
+		assertEquals("\"192.168.1.1\"", OpenerLauncher.sanitizeForWindowsCmd("192.168.1.1"));
+		assertEquals("\"\"", OpenerLauncher.sanitizeForWindowsCmd(""));
+		assertEquals("\"a&b|c>d<e\"", OpenerLauncher.sanitizeForWindowsCmd("a&b|c>d<e"));
 
-		// empty value
-		assertEquals("\"\"", OpenerLauncher.sanitizeForCmd(""));
+		// percent signs still need escaping inside batch files
+		assertEquals("\"a%%PATH%%b\"", OpenerLauncher.sanitizeForWindowsCmd("a%PATH%b"));
 
-		// embedded double quotes are escaped cmd-style
-		assertEquals("\"it\"\"s\"", OpenerLauncher.sanitizeForCmd("it\"s"));
-
-		// cmd metacharacters are neutralized inside double quotes
-		assertEquals("\"a&b|c>d<e\"", OpenerLauncher.sanitizeForCmd("a&b|c>d<e"));
-		assertEquals("\"'; rm -rf /'\"", OpenerLauncher.sanitizeForCmd("'; rm -rf /'"));
+		// these can break out of quoting or are expanded even inside quotes
+		assertEquals("\"ab\"", OpenerLauncher.sanitizeForWindowsCmd("a\"b"));
+		assertEquals("\"ab\"", OpenerLauncher.sanitizeForWindowsCmd("a!b"));
+		assertEquals("\"ab\"", OpenerLauncher.sanitizeForWindowsCmd("a^b"));
+		assertEquals("\"ab\"", OpenerLauncher.sanitizeForWindowsCmd("a\r\nb"));
+		assertEquals("\"it's\"", OpenerLauncher.sanitizeForWindowsCmd("it's"));
 	}
 
 	@Test
@@ -136,6 +138,9 @@ public class OpenerLauncherTest {
 		assertArrayEquals(new String[] {"echo", "hello world", "muha-ha"}, OpenerLauncher.splitCommand("echo \"hello world\" muha-ha"));
 		assertArrayEquals(new String[] {"mix \"1", "mix '2"}, OpenerLauncher.splitCommand("'mix \"1' \"mix '2\""));
 		assertArrayEquals(new String[] {"\"aaa"}, OpenerLauncher.splitCommand("\"aaa"));
+		// single quoted value with no embedded whitespace (as produced by sanitizeForShell) must be fully unquoted
+		assertArrayEquals(new String[] {"notepad", "192.168.1.1"}, OpenerLauncher.splitCommand("notepad '192.168.1.1'"));
+		assertArrayEquals(new String[] {"notepad", "192.168.1.1"}, OpenerLauncher.splitCommand("notepad \"192.168.1.1\""));
 	}
 	
 	private Feeder mockFeeder(String feederInfo) {

@@ -33,7 +33,7 @@ public class OpenerLauncher {
 		// check for URLs - these are opened directly, not via shell, so no sanitization needed
 		boolean isURL = opener.execString.startsWith("http:") || opener.execString.startsWith("https:") ||
 				opener.execString.startsWith("ftp:") || opener.execString.startsWith("mailto:") || opener.execString.startsWith("\\\\");
-		var openerString = prepareOpenerStringForItem(opener.execString, selectedItem, !isURL);
+		var openerString = prepareOpenerStringForItem(opener.execString, selectedItem, !isURL, opener.inTerminal);
 		
 		if (isURL) {
 			BrowserLauncher.openURL(openerString);
@@ -75,6 +75,12 @@ public class OpenerLauncher {
 			var token = tokenizer.nextToken(" \t");
 			
 			try {
+				// a token fully wrapped in matching quotes with no embedded whitespace
+				// (e.g. a value substituted by an opener, such as 'x'  or  "x") - unwrap directly
+				if (token.length() > 1 && ((token.startsWith("\"") && token.endsWith("\"")) || (token.startsWith("'") && token.endsWith("'")))) {
+					token = token.substring(1, token.length() - 1);
+				}
+				else
 				if (token.startsWith("\"")) {
 					token = token.substring(1) + tokenizer.nextToken("\"");
 					tokenizer.nextToken(" \t");
@@ -103,6 +109,10 @@ public class OpenerLauncher {
 	 * @return opener string with values replaced
 	 */
 	String prepareOpenerStringForItem(String openerString, int selectedItem, boolean sanitize) {
+		return prepareOpenerStringForItem(openerString, selectedItem, sanitize, false);
+	}
+
+	String prepareOpenerStringForItem(String openerString, int selectedItem, boolean sanitize, boolean inTerminal) {
 		var paramsPattern = Pattern.compile("\\$\\{(.+?)\\}");
 		var matcher = paramsPattern.matcher(openerString);
 		var sb = new StringBuilder(64);
@@ -114,7 +124,7 @@ public class OpenerLauncher {
 			var scannedValue = getScannedValue(selectedItem, fetcherId);
 			
 			var value = scannedValue.toString();
-			if (sanitize) value = Platform.WINDOWS ? sanitizeForCmd(value) : sanitizeForShell(value);
+			if (sanitize) value = Platform.WINDOWS ? sanitizeForWindowsCmd(value) : sanitizeForShell(value);
 			matcher.appendReplacement(sb, value);
 		}
 		matcher.appendTail(sb);
@@ -146,25 +156,20 @@ public class OpenerLauncher {
 	}
 
 	/**
-	 * Sanitizes a value for safe inclusion in a Windows cmd command line
-	 * (both Runtime.exec and the cmd /k terminal launcher).
-	 * cmd.exe does not treat single quotes as quoting, so values are wrapped
-	 * in double quotes instead, with embedded double quotes escaped cmd-style.
-	 * Note: percent signs cannot be reliably neutralized in cmd, but
-	 * hostnames, IPs, ports and MACs cannot contain them anyway.
+	 * Sanitizes a value for inclusion in a Windows batch file / cmd command line.
+	 * cmd.exe does not treat single quotes as quoting, so wrap the value in
+	 * double quotes and neutralize characters that are special even inside them.
 	 */
-	static String sanitizeForCmd(String value) {
+	static String sanitizeForWindowsCmd(String value) {
 		if (value.isEmpty()) return "\"\"";
 		var sb = new StringBuilder(value.length() + 2);
 		sb.append('"');
-		for (int i = 0; i < value.length(); i++) {
-			char c = value.charAt(i);
-			if (c == '"') {
-				// escape embedded double quotes cmd-style
-				sb.append("\"\"");
-			} else {
+		for (var i = 0; i < value.length(); i++) {
+			var c = value.charAt(i);
+			if (c == '%')
+				sb.append("%%");
+			else if (c != '"' && c != '!' && c != '^' && c != '\r' && c != '\n')
 				sb.append(c);
-			}
 		}
 		sb.append('"');
 		return sb.toString();

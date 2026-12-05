@@ -25,11 +25,6 @@ import org.eclipse.swt.widgets.*;
 
 import static org.eclipse.swt.events.SelectionListener.widgetSelectedAdapter;
 
-/**
- * Preferences Dialog
- *
- * @author Anton Keks
- */
 public class PreferencesDialog extends AbstractModalDialog {
 	private final PingerRegistry pingerRegistry;
 	private final Config globalConfig;
@@ -123,9 +118,6 @@ public class PreferencesDialog extends AbstractModalDialog {
 		cancelButton.addSelectionListener(widgetSelectedAdapter(e -> close()));
 	}
 
-	/**
-	 * This method initializes tabFolder	
-	 */
 	private void createTabFolder() {
 		tabFolder = new TabFolder(shell, SWT.NONE);
 		
@@ -149,9 +141,6 @@ public class PreferencesDialog extends AbstractModalDialog {
 		tabFolder.pack();
 	}
 
-	/**
-	 * This method initializes scanningTab	
-	 */
 	private void createScanningTab() {
 		var rowLayout = createRowLayout();
 		scanningTab = new Composite(tabFolder, SWT.NONE);
@@ -163,7 +152,7 @@ public class PreferencesDialog extends AbstractModalDialog {
 		threadsGroup.setText(Labels.getLabel("preferences.threads"));
 		threadsGroup.setLayout(groupLayout);
 
-		var gridData = new GridData(80, SWT.DEFAULT);
+		var gridData = new GridData(120, SWT.DEFAULT);
 		
 		Label label;
 		
@@ -221,9 +210,6 @@ public class PreferencesDialog extends AbstractModalDialog {
 		skipBroadcastsCheckbox.setLayoutData(gridDataWithSpan2);
 	}
 
-	/**
-	 * This method initializes displayTab	
-	 */
 	private void createDisplayTab() {
 		var rowLayout = createRowLayout();
 		displayTab = new Composite(tabFolder, SWT.NONE);
@@ -306,9 +292,6 @@ public class PreferencesDialog extends AbstractModalDialog {
 		allowReports.setText(Labels.getLabel("preferences.allowReports"));
 	}
 	
-	/**
-	 * This method initializes portsTab	
-	 */
 	private void createPortsTab() {
 		var rowLayout = createRowLayout();
 		portsTab = new Composite(tabFolder, SWT.NONE);
@@ -351,7 +334,7 @@ public class PreferencesDialog extends AbstractModalDialog {
 		label = new Label(portsGroup, SWT.WRAP);
 		label.setText(Labels.getLabel("preferences.ports.portsDescription"));
 		//label.setLayoutData(new RowData(300, SWT.DEFAULT));
-		portsText = new Text(portsGroup, SWT.MULTI | SWT.BORDER | SWT.V_SCROLL);
+		portsText = new Text(portsGroup, SWT.MULTI | SWT.BORDER | SWT.V_SCROLL | SWT.WRAP);
 		portsText.setLayoutData(new RowData(SWT.DEFAULT, 60));
 		portsText.addKeyListener(new PortsTextValidationListener());
 		
