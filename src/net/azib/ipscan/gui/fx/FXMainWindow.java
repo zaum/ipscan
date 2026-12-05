@@ -344,30 +344,39 @@ public class FXMainWindow implements ScanningProgressCallback {
             return new ScanningResultCallback() {
                 @Override
                 public void prepareForResults(ScanningResult result) {
-                    if (guiConfig.displayMethod == GUIConfig.DisplayMethod.ALL ||
-                        guiConfig.displayMethod == null ||
-                        stateMachine.inState(ScanningState.RESTARTING)) {
-                        resultTable.addOrUpdateResultRow(result);
-                    }
+                    if (displayAll()) resultTable.addOrUpdateResultRow(result);
+                }
+
+                @Override
+                public void fetcherCompleted(ScanningResult result) {
+                    // show the row as soon as the first fetchers have something to display,
+                    // instead of waiting for the whole address to be scanned
+                    if (displayAll() || isToBeDisplayed(result)) resultTable.addOrUpdateResultRow(result);
                 }
 
                 @Override
                 public void consumeResults(ScanningResult result) {
-                    if (stateMachine.inState(ScanningState.RESTARTING)) {
-                        // rescan must follow the same strategy of displaying all hosts,
-                        // because the results are already in the list
-                        resultTable.addOrUpdateResultRow(result);
-                    } else if (guiConfig.displayMethod == GUIConfig.DisplayMethod.ALIVE) {
-                        if (result.getType().ordinal() >= ResultType.ALIVE.ordinal()) {
-                            resultTable.addOrUpdateResultRow(result);
-                        }
-                    } else if (guiConfig.displayMethod == GUIConfig.DisplayMethod.PORTS) {
-                        if (result.getType() == ResultType.WITH_PORTS) {
-                            resultTable.addOrUpdateResultRow(result);
-                        }
-                    } else {
-                        resultTable.addOrUpdateResultRow(result);
+                    if (displayAll() || isToBeDisplayed(result)) resultTable.addOrUpdateResultRow(result);
+                }
+
+                /**
+                 * All hosts are displayed, including the dead ones, when the display method is ALL.
+                 * A rescan must follow the same strategy, because its results are already in the list.
+                 */
+                private boolean displayAll() {
+                    return guiConfig.displayMethod == GUIConfig.DisplayMethod.ALL ||
+                        guiConfig.displayMethod == null ||
+                        stateMachine.inState(ScanningState.RESTARTING);
+                }
+
+                private boolean isToBeDisplayed(ScanningResult result) {
+                    if (guiConfig.displayMethod == GUIConfig.DisplayMethod.ALIVE) {
+                        return result.getType().ordinal() >= ResultType.ALIVE.ordinal();
                     }
+                    if (guiConfig.displayMethod == GUIConfig.DisplayMethod.PORTS) {
+                        return result.getType() == ResultType.WITH_PORTS;
+                    }
+                    return false;
                 }
             };
         }
