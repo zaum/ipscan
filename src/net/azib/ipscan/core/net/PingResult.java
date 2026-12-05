@@ -21,10 +21,21 @@ public class PingResult {
 	private int packetCount;
 	private int replyCount;
 	private boolean timeoutAdaptationAllowed;
+	private boolean failed;
 	
 	public PingResult(InetAddress address, int packetCount) {
 		this.address = address;
 		this.packetCount = packetCount;
+	}
+
+	public static PingResult failed(InetAddress address) {
+		var result = new PingResult(address, 0);
+		result.failed = true;
+		return result;
+	}
+
+	public boolean isFailed() {
+		return failed;
 	}
 
 	public void addReply(long time) {
@@ -90,6 +101,11 @@ public class PingResult {
 	public PingResult merge(PingResult result) {
 		this.packetCount += result.packetCount;
 		this.replyCount += result.replyCount;
+		this.totalTime += result.totalTime;
+		this.longestTime = Math.max(this.longestTime, result.longestTime);
+		if (this.ttl == 0)
+			this.ttl = result.ttl;
+		this.timeoutAdaptationAllowed |= result.timeoutAdaptationAllowed || replyCount > 2;
 		return this;
 	}
 }

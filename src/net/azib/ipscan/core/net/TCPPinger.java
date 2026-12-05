@@ -16,6 +16,7 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.util.logging.Logger;
 
+import static java.lang.Math.max;
 import static java.lang.Math.min;
 import static java.util.logging.Level.INFO;
 import static net.azib.ipscan.util.IOUtils.closeQuietly;
@@ -33,9 +34,12 @@ public class TCPPinger implements Pinger {
 	private static final int[] PROBE_TCP_PORTS = {80, 7, 443, 139, 22};
 
 	private int timeout;
+	private int minTimeout;
 
 	public TCPPinger(ScannerConfig config) {
 		this.timeout = config.pingTimeout;
+		// zero timeout would mean infinite
+		this.minTimeout = max(config.minPortTimeout, 1);
 	}
 
 	@Override public String getId() {
@@ -49,7 +53,7 @@ public class TCPPinger implements Pinger {
 		Socket socket;
 		for (var i = 0; i < count && !Thread.currentThread().isInterrupted(); i++) {
 			socket = new Socket();
-			// cycle through different ports until a working one is found
+			// cycle through different ports until a responding one is found
 			var probePort = workingPort >= 0 ? workingPort : PROBE_TCP_PORTS[i % PROBE_TCP_PORTS.length];
 			// change the first port to the requested one, if it is available
 			if (i == 0 && subject.isAnyPortRequested())
@@ -60,24 +64,24 @@ public class TCPPinger implements Pinger {
 				// set some optimization options
 				socket.setReuseAddress(true);
 				socket.setReceiveBufferSize(32);
-				var timeout = result.isTimeoutAdaptationAllowed() ? min(result.getLongestTime() * 2, this.timeout) : this.timeout;
+				var timeout = result.isTimeoutAdaptationAllowed() ? min(max(result.getLongestTime() * 2, minTimeout), this.timeout) : this.timeout;
 				socket.connect(new InetSocketAddress(subject.getAddress(), probePort), timeout);
 				if (socket.isConnected()) {
 					// it worked - success
 					success(result, startTime);
-					// it worked! - remember the current port
 					workingPort = probePort;
 				}
 			}
 			catch (SocketTimeoutException ignore) {
 			}
 			catch (IOException e) {
-				var msg = e.getMessage();
+				var msg = String.valueOf(e.getMessage());
 
 				// RST should result in ConnectException, but on macOS ConnectionException can also come with e.g. "No route to host"
 				if (msg.contains(/*Connection*/"refused")) {
 					// we've got an RST packet from the host - it is alive
 					success(result, startTime);
+					workingPort = probePort;
 				}
 				// this should result in NoRouteToHostException or ConnectException, but not all Java implementation respect that
 				else if (e instanceof NoRouteToHostException || msg.contains(/*No*/"route to host") || msg.contains(/*Host is*/"down") || msg.contains(/*Network*/"unreachable") || msg.contains(/*Socket*/"closed") || msg.contains("Invalid argument")) {

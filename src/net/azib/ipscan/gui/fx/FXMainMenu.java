@@ -27,6 +27,7 @@ import net.azib.ipscan.exporters.ExportProcessor;
 import net.azib.ipscan.exporters.TXTExporter;
 import net.azib.ipscan.fetchers.Fetcher;
 import net.azib.ipscan.fetchers.FetcherRegistry;
+import net.azib.ipscan.fetchers.MACFetcher;
 import net.azib.ipscan.gui.fx.feeders.FXFeederGUIRegistry;
 
 import java.io.File;
@@ -301,6 +302,22 @@ public class FXMainMenu {
             clipboard.setContent(content);
         });
         menu.getItems().add(copyItem);
+
+        // Copy MAC address, only available when the MAC fetcher is active (upstream #523)
+        var copyMACItem = new MenuItem(lbl("menu.commands.copyMac"));
+        copyMACItem.setOnAction(e -> {
+            var r = resultTable.getTableView().getSelectionModel().getSelectedItem();
+            if (r == null) return;
+            var fetcherIndex = scanningResults.getFetcherIndex(MACFetcher.ID);
+            if (fetcherIndex < 0) return;
+            var value = r.getValues().get(fetcherIndex);
+            var clipboard = Clipboard.getSystemClipboard();
+            var content = new ClipboardContent();
+            content.putString(value != null ? value.toString() : "");
+            clipboard.setContent(content);
+        });
+        menu.setOnShowing(e -> copyMACItem.setVisible(fetcherRegistry.getSelectedFetcherIndex(MACFetcher.ID) >= 0));
+        menu.getItems().add(copyMACItem);
 
         var copyDetailsItem = new MenuItem(lbl("menu.commands.copyDetails"));
         copyDetailsItem.setOnAction(e -> copyDetails());
@@ -790,7 +807,7 @@ public class FXMainMenu {
                     var latestVersion = reader.readLine();
                     Platform.runLater(() -> {
                         alert.setHeaderText(Version.NAME + " " + Version.getVersion());
-                        if (latestVersion != null && !latestVersion.trim().equals(Version.getVersion())) {
+                        if (latestVersion != null && Version.compareTo(Version.getVersion(), latestVersion.trim()) < 0) {
                             alert.setContentText(lbl("text.version.old").replace("%LATEST", latestVersion.trim()).replace("%VERSION", Version.getVersion()) + "\n" + Version.DOWNLOAD_URL);
                         } else {
                             alert.setContentText(lbl("text.version.latest"));

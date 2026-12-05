@@ -58,7 +58,7 @@ public interface WinIpHlpDll extends Library {
 	 */
 	int IcmpSendEcho(
 			Pointer hIcmp,
-			IpAddrByVal destinationAddress,
+			int destinationAddress,
 			Pointer requestData,
 			short requestSize,
 			IpOptionInformationByRef requestOptions,
@@ -89,21 +89,15 @@ public interface WinIpHlpDll extends Library {
 	 * Wrapper for Microsoft's <a href="http://msdn.microsoft.com/en-us/library/windows/desktop/aa366358(v=vs.85).aspx">SendARP</a>
 	 */
 	int SendARP(
-			IpAddrByVal destIP,
+			int destIP,
 			int srcIP,
 			Pointer pMacAddr,
 			Pointer pPhyAddrLen
 	);
 
-	class IpAddr extends AutoOrderedStructure {
-		public byte[] bytes = new byte[4];
-	}
-
-	class IpAddrByVal extends IpAddr implements Structure.ByValue {
-	}
-
 	class Ip6SockAddr extends AutoOrderedStructure {
-		public short family = 10;
+		// AF_INET6 is 23 on Windows (it is 10 on Linux)
+		public short family = 23;
 		public short port;
 		public int flowInfo;
 		public byte[] bytes = new byte[16];
@@ -111,6 +105,21 @@ public interface WinIpHlpDll extends Library {
 	}
 
 	class Ip6SockAddrByRef extends Ip6SockAddr implements Structure.ByReference {
+	}
+
+	/**
+	 * IPV6_ADDRESS_EX, used as the Address field of ICMPV6_ECHO_REPLY.
+	 * Note that it has no family field, unlike SOCKADDR_IN6.
+	 */
+	class Ip6AddressEx extends AutoOrderedStructure {
+		public short port;
+		public int flowInfo;
+		public byte[] bytes = new byte[16];
+		public int scopeId;
+
+		public Ip6AddressEx() {
+			setAlignType(ALIGN_NONE);
+		}
 	}
 
 	class IpOptionInformation extends AutoOrderedStructure {
@@ -130,7 +139,7 @@ public interface WinIpHlpDll extends Library {
 	}
 
 	class IcmpEchoReply extends AutoOrderedStructure {
-		public IpAddrByVal address;
+		public int address;
 		public int status;
 		public int roundTripTime;
 		public short dataSize;
@@ -148,10 +157,7 @@ public interface WinIpHlpDll extends Library {
 	}
 
 	class Icmp6EchoReply extends AutoOrderedStructure {
-		public short port;
-		public byte[] flowInfo = new byte[4];
-		public byte[] addressBytes = new byte[16];
-		public int scopeId;
+		public Ip6AddressEx address;
 		public int status;
 		public int roundTripTime;
 

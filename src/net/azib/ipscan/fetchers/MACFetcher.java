@@ -15,10 +15,16 @@ public abstract class MACFetcher extends AbstractFetcher {
 	}
 
 	@Override public final String scan(ScanningSubject subject) {
-		var mac = (String) subject.getParameter(ID);
-		if (mac == null) mac = resolveMAC(subject);
-		subject.setParameter(ID, mac);
-		return replaceSeparator(mac);
+		return replaceSeparator(getMAC(subject));
+	}
+
+	/**
+	 * @return MAC address with the default separator, resolving it if it was not done yet
+	 */
+	public String getMAC(ScanningSubject subject) {
+		if (!subject.hasParameter(ID))
+			subject.setParameter(ID, resolveMAC(subject));
+		return (String) subject.getParameter(ID);
 	}
 
 	protected abstract String resolveMAC(ScanningSubject subject);

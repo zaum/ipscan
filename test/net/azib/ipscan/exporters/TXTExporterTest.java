@@ -4,6 +4,7 @@ import net.azib.ipscan.config.Version;
 import net.azib.ipscan.feeders.FeederCreator;
 import org.junit.Test;
 
+import java.io.File;
 import java.io.IOException;
 
 import static org.junit.Assert.assertEquals;
@@ -69,23 +70,34 @@ public class TXTExporterTest extends AbstractExporterTestCase {
 
 	@Test
 	public void importFromFile() throws Exception {
-		var file = getClass().getResource("import.txt").toURI().getPath();
-		var feederCreator = mock(FeederCreator.class);
+		var file = new File(getClass().getResource("import.txt").toURI()).getPath();
+		var feederGUI = mock(FeederCreator.class);
 
-		var results = ((TXTExporter) exporter).importResults(file, feederCreator);
+		var results = ((TXTExporter) exporter).importResults(file, feederGUI);
 
 		assertEquals(7, results.size());
-		verify(feederCreator).unserialize("192.168.0.19", "192.168.0.255");
+		verify(feederGUI).unserialize("192.168.0.19", "192.168.0.255");
+	}
+
+	@Test
+	public void importFromFileOfNonRangeFeeder() throws Exception {
+		var file = new File(getClass().getResource("import-file-feeder.txt").toURI()).getPath();
+		var feederGUI = mock(FeederCreator.class);
+
+		var results = ((TXTExporter) exporter).importResults(file, feederGUI);
+
+		assertEquals(7, results.size());
+		verify(feederGUI).unserialize("192.168.0.18", "192.168.0.18");
 	}
 
 	@Test
 	public void importFromBrokenFile() throws Exception {
-		var file = getClass().getResource("import-broken.txt").toURI().getPath();
-		var feederCreator = mock(FeederCreator.class);
+		var file = new File(getClass().getResource("import-broken.txt").toURI()).getPath();
+		var feederGUI = mock(FeederCreator.class);
 
-		var results = ((TXTExporter) exporter).importResults(file, feederCreator);
+		var results = ((TXTExporter) exporter).importResults(file, feederGUI);
 
 		assertEquals(7, results.size());
-		verify(feederCreator).unserialize("192.168.0.19", "192.168.0.255");
+		verify(feederGUI).unserialize("192.168.0.19", "192.168.0.255");
 	}
 }

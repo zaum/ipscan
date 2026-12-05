@@ -1,5 +1,6 @@
 package net.azib.ipscan.fetchers;
 
+import net.azib.ipscan.core.ScanningSubject;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -25,6 +26,8 @@ public class FetcherRegistryTest {
 	private HostnameFetcher hostnameFetcher;
 	private CommentFetcher commentFetcher;
 	private PortsFetcher portsFetcher;
+	private MACFetcher macFetcher;
+	private MACVendorFetcher macVendorFetcher;
 	private FetcherRegistry fetcherRegistry;
 
 	@Before
@@ -35,9 +38,15 @@ public class FetcherRegistryTest {
 		ipFetcher = new IPFetcher();
 		pingFetcher = new PingFetcher(null, null);
 		hostnameFetcher = new HostnameFetcher();
-		commentFetcher = new CommentFetcher(null);
+		commentFetcher = new CommentFetcher(null, null);
 		portsFetcher = new PortsFetcher(null);
-		fetcherRegistry = new FetcherRegistry(asList(ipFetcher, pingFetcher, hostnameFetcher, commentFetcher, portsFetcher), preferences);
+		macFetcher = new MACFetcher() {
+			@Override protected String resolveMAC(ScanningSubject subject) {
+				return null;
+			}
+		};
+		macVendorFetcher = new MACVendorFetcher(macFetcher);
+		fetcherRegistry = new FetcherRegistry(asList(ipFetcher, pingFetcher, hostnameFetcher, commentFetcher, portsFetcher, macFetcher, macVendorFetcher), preferences);
 	}
 	
 	@After
@@ -46,32 +55,34 @@ public class FetcherRegistryTest {
 	}
 
 	@Test
-	public void testCreate() throws Exception {
+	public void testCreate() {
 		// specified values
-		assertEquals(5, fetcherRegistry.getRegisteredFetchers().size());
+		assertEquals(7, fetcherRegistry.getRegisteredFetchers().size());
 		// default values
-		assertEquals(4, fetcherRegistry.getSelectedFetchers().size());
+		assertEquals(7, fetcherRegistry.getSelectedFetchers().size());
 	}
 	
 	@Test(expected=UnsupportedOperationException.class)
-	public void testModifyRegisteredFetchers() throws Exception {
+	public void testModifyRegisteredFetchers() {
 		fetcherRegistry.getRegisteredFetchers().clear();
 	}
 	
 	@Test
-	public void testGetSelectedFetcherIndex() throws Exception {
+	public void testGetSelectedFetcherIndex() {
 		assertEquals(0, fetcherRegistry.getSelectedFetcherIndex(ipFetcher.getId()));
 		assertEquals(1, fetcherRegistry.getSelectedFetcherIndex(pingFetcher.getId()));
 		assertEquals(2, fetcherRegistry.getSelectedFetcherIndex(hostnameFetcher.getId()));
 		assertEquals(3, fetcherRegistry.getSelectedFetcherIndex(portsFetcher.getId()));
-		assertEquals(-1, fetcherRegistry.getSelectedFetcherIndex(commentFetcher.getId()));
+		assertEquals(4, fetcherRegistry.getSelectedFetcherIndex(macFetcher.getId()));
+		assertEquals(5, fetcherRegistry.getSelectedFetcherIndex(macVendorFetcher.getId()));
+		assertEquals(6, fetcherRegistry.getSelectedFetcherIndex(commentFetcher.getId()));
 	}
 	
 	@Test
-	public void testLoadPreferences() throws Exception {
+	public void testLoadPreferences() {
 		preferences.remove(FetcherRegistry.PREFERENCE_SELECTED_FETCHERS);
 		fetcherRegistry = new FetcherRegistry(asList(ipFetcher, hostnameFetcher, commentFetcher), preferences);
-		assertEquals(4, fetcherRegistry.getSelectedFetchers().size());
+		assertEquals(3, fetcherRegistry.getSelectedFetchers().size());
 		
 		preferences.put(FetcherRegistry.PREFERENCE_SELECTED_FETCHERS, hostnameFetcher.getId() + "###" + commentFetcher.getId());
 		fetcherRegistry = new FetcherRegistry(asList(ipFetcher, hostnameFetcher, commentFetcher), preferences);
@@ -86,7 +97,7 @@ public class FetcherRegistryTest {
 	}
 	
 	@Test
-	public void testUpdateSelectedFetchers() throws Exception {
+	public void testUpdateSelectedFetchers() {
 		// retain only one selected fetcher
 		fetcherRegistry.updateSelectedFetchers(new String[] {ipFetcher.getId()});
 		assertEquals(1, fetcherRegistry.getSelectedFetchers().size());
@@ -104,7 +115,7 @@ public class FetcherRegistryTest {
 	}
 	
 	@Test
-	public void testListener() throws Exception {
+	public void testListener() {
 		final boolean listenerWasCalled[] = {false};
 		fetcherRegistry.addListener(fetcherRegistry -> {
 			assertSame(FetcherRegistryTest.this.fetcherRegistry, fetcherRegistry);
