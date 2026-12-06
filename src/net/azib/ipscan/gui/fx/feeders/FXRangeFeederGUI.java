@@ -75,8 +75,16 @@ public class FXRangeFeederGUI extends FXAbstractFeederGUI {
         hostnameField.getStyleClass().add("controls-field");
         hostnameField.setPrefColumnCount(15);
 
+        // the adapter picker is a combo-like button, hence the same arrow as the netmask combo
+        var adapterArrow = new Label("▾");
+        adapterArrow.getStyleClass().add("combo-arrow");
+        adapterArrow.setMouseTransparent(true);
+
         var ipUpButton = new Button(getLabel("button.ipUp"));
-        ipUpButton.getStyleClass().add("dialog-button");
+        ipUpButton.getStyleClass().addAll("controls-combo", "adapter-button");
+        ipUpButton.setGraphic(adapterArrow);
+        ipUpButton.setContentDisplay(ContentDisplay.RIGHT);
+        ipUpButton.setGraphicTextGap(8);
         ipUpButton.setOnAction(e -> {
             try {
                 var ifaces = getNetworkInterfaces();
@@ -91,7 +99,13 @@ public class FXRangeFeederGUI extends FXAbstractFeederGUI {
                         var ip = ifaddr.getAddress().getHostAddress();
                         final String fip = ip;
                         final int fprefix = ifaddr.getNetworkPrefixLength();
-                        var item = new MenuItem(iface.getDisplayName() + ": " + ip + "/" + fprefix);
+                        var nameLabel = new Label(iface.getDisplayName());
+                        nameLabel.getStyleClass().add("adapter-name");
+                        var addressLabel = new Label(ip + "/" + fprefix);
+                        addressLabel.getStyleClass().add("adapter-address");
+                        var content = new javafx.scene.layout.HBox(10, nameLabel, addressLabel);
+                        content.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                        var item = new CustomMenuItem(content, true);
                         item.setOnAction(ev -> {
                             startIPField.setText(fip);
                             try {

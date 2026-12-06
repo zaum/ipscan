@@ -13,6 +13,7 @@ public class ConfigModule {
 		i.register(ScannerConfig.class, config.forScanner());
 		i.register(OpenersConfig.class, config.forOpeners());
 		i.register(DefaultOpenerConfig.class, config.forDefaultOpeners());
+		i.register(LastSeenConfig.class, config.forLastSeen());
 		i.register(FavoritesConfig.class, config.forFavorites());
 	}
 }

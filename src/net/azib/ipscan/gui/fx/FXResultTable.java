@@ -800,6 +800,10 @@ public class FXResultTable implements StateTransitionListener {
             col.setPrefWidth(130);
             col.setMaxWidth(400);
             col.setCellFactory(c -> new OpenerCell());
+        } else if (fetcher.getId().equals(LastSeenFetcher.ID)) {
+            col.setPrefWidth(120);
+            col.setMaxWidth(240);
+            col.setCellFactory(c -> new DefaultCell());
         } else if (fetcher.getId().equals("fetcher.comment")) {
             col.setPrefWidth(140);
             col.setMaxWidth(500);
@@ -1035,11 +1039,12 @@ public class FXResultTable implements StateTransitionListener {
         private final HBox box = new HBox(8);
         private final Circle dot = new Circle(4.5);
         private final Label text = new Label();
+        private final CopyGlyph copy = new CopyGlyph();
 
         IPCell() {
             box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            text.setStyle("-fx-text-fill: #E8F4F8;");
-            box.getChildren().addAll(dot, text);
+            copy.visibleProperty().bind(hoverProperty());
+            box.getChildren().addAll(dot, text, copy);
             setText(null);
         }
 
@@ -1052,6 +1057,7 @@ public class FXResultTable implements StateTransitionListener {
                 return;
             }
             text.setText(item);
+            copy.setValue(item);
             var result = getTableRow() != null ? getTableRow().getItem() : null;
             dot.setFill(javafx.scene.paint.Color.web("#5C7480"));
             if (result != null) {
@@ -1061,11 +1067,7 @@ public class FXResultTable implements StateTransitionListener {
                     case WITH_PORTS -> dot.setFill(javafx.scene.paint.Color.web("#2FE6D9"));
                 }
             }
-            if (item.equals("[n/a]") || item.equals("[n/s]") || item.startsWith("[n/")) {
-                text.setStyle("-fx-text-fill: #4A5A64;");
-            } else {
-                text.setStyle("-fx-text-fill: #E8F4F8;");
-            }
+            styleAsValue(text, item);
             setGraphic(box);
         }
     }
@@ -1081,23 +1083,25 @@ public class FXResultTable implements StateTransitionListener {
             if (empty || item == null) {
                 setText(null);
                 setStyle(ALIGN_STYLE);
-                getStyleClass().removeAll("ping-fast", "ping-moderate", "ping-slow");
+                getStyleClass().removeAll("ping-fast", "ping-moderate", "ping-slow", "cell-dim");
                 return;
             }
             setText(item);
-            getStyleClass().removeAll("ping-fast", "ping-moderate", "ping-slow");
+            getStyleClass().removeAll("ping-fast", "ping-moderate", "ping-slow", "cell-dim");
             try {
                 var clean = item.replaceAll("[^0-9]", "");
                 if (!clean.isEmpty()) {
                     var ms = Integer.parseInt(clean);
-                    if (ms < 10) { getStyleClass().add("ping-fast"); setStyle(ALIGN_STYLE + "-fx-text-fill: #3CFF9E;"); }
-                    else if (ms < 300) { getStyleClass().add("ping-moderate"); setStyle(ALIGN_STYLE + "-fx-text-fill: #FFB020;"); }
-                    else { getStyleClass().add("ping-slow"); setStyle(ALIGN_STYLE + "-fx-text-fill: #FF4757;"); }
+                    if (ms < 10) { getStyleClass().add("ping-fast"); setStyle(ALIGN_STYLE); }
+                    else if (ms < 300) { getStyleClass().add("ping-moderate"); setStyle(ALIGN_STYLE); }
+                    else { getStyleClass().add("ping-slow"); setStyle(ALIGN_STYLE); }
                 } else {
-                    setStyle(ALIGN_STYLE + "-fx-text-fill: #4A5A64;");
+                    setStyle(ALIGN_STYLE);
+                    getStyleClass().add("cell-dim");
                 }
             } catch (NumberFormatException e) {
-                setStyle(ALIGN_STYLE + "-fx-text-fill: #4A5A64;");
+                setStyle(ALIGN_STYLE);
+                getStyleClass().add("cell-dim");
             }
         }
     }
@@ -1184,23 +1188,26 @@ public class FXResultTable implements StateTransitionListener {
                 setStyle("");
                 return;
             }
+            getStyleClass().removeAll("cell-dim", "cell-accent");
             if (item.equals("[n/a]") || item.equals("[n/s]") || item.startsWith("[n/")) {
                 setText(item);
-                setStyle("-fx-text-fill: #4A5A64;");
+                getStyleClass().add("cell-dim");
                 return;
             }
             if (item.isEmpty()) {
                 setText("");
                 return;
             }
+            setCursor(javafx.scene.Cursor.HAND);
+            getStyleClass().add("cell-accent");
             if (item.equals("▶")) {
                 // the launch arrow must stay clearly visible in its own column
                 setText(item);
-                setStyle("-fx-text-fill: #2FE6D9; -fx-font-size: 15px; -fx-cursor: hand;");
+                setStyle("-fx-font-size: 15px;");
                 return;
             }
             setText(item);
-            setStyle("-fx-text-fill: #2FE6D9; -fx-cursor: hand;");
+            setStyle("");
         }
     }
 
@@ -1258,31 +1265,90 @@ public class FXResultTable implements StateTransitionListener {
             }
             if (!isEditing()) {
                 setText(item);
-                if (item.equals("[n/a]") || item.equals("[n/s]") || item.startsWith("[n/")) {
-                    setStyle("-fx-text-fill: #4A5A64;");
-                } else {
-                    setStyle("-fx-text-fill: #E8F4F8;");
-                }
+                getStyleClass().removeAll("cell-dim", "cell-text");
+                getStyleClass().add(isPlaceholder(item) ? "cell-dim" : "cell-text");
             }
         }
     }
 
     static class DefaultCell extends TableCell<ScanningResult, String> {
+        private final HBox box = new HBox(6);
+        private final Label text = new Label();
+        private final CopyGlyph copy = new CopyGlyph();
+
+        DefaultCell() {
+            box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            copy.visibleProperty().bind(hoverProperty());
+            box.getChildren().addAll(text, copy);
+            setText(null);
+        }
+
         @Override
         protected void updateItem(String item, boolean empty) {
             super.updateItem(item, empty);
             if (empty || item == null) {
+                setGraphic(null);
                 setText(null);
-                setStyle("");
                 return;
             }
-            setText(item);
-            if (item.equals("[n/a]") || item.equals("[n/s]") || item.startsWith("[")) {
-                setStyle("-fx-text-fill: #4A5A64;");
-            } else {
-                setStyle("-fx-text-fill: #E8F4F8;");
-            }
+            text.setText(item);
+            copy.setValue(item);
+            styleAsValue(text, item);
+            setGraphic(box);
         }
+    }
+
+    /**
+     * @return true if the value is a placeholder rather than real data
+     */
+    static boolean isPlaceholder(String item) {
+        return item.isEmpty() || item.startsWith("[");
+    }
+
+    /**
+     * Applies the shared text styling of the result cells.
+     */
+    static void styleAsValue(Label text, String item) {
+        text.getStyleClass().removeAll("cell-text", "cell-dim");
+        text.getStyleClass().add(isPlaceholder(item) ? "cell-dim" : "cell-text");
+    }
+
+    /**
+     * A small copy-to-clipboard glyph, visible only while the mouse is over the row.
+     */
+    static class CopyGlyph extends javafx.scene.layout.StackPane {
+        private String value = "";
+
+        CopyGlyph() {
+            getStyleClass().add("copy-icon");
+            for (var i = 0; i < 2; i++) {
+                var rect = new javafx.scene.shape.Rectangle(7, 8);
+                rect.setArcWidth(2);
+                rect.setArcHeight(2);
+                rect.getStyleClass().add("copy-shape");
+                rect.setTranslateX(i == 0 ? 1.5 : -1.5);
+                rect.setTranslateY(i == 0 ? -1.5 : 1.5);
+                getChildren().add(rect);
+            }
+            setPrefSize(16, 16);
+            setMinSize(16, 16);
+            setMaxSize(16, 16);
+            setCursor(javafx.scene.Cursor.HAND);
+            setOnMouseClicked(event -> {
+                event.consume();
+                copyToClipboard(value);
+            });
+        }
+
+        void setValue(String value) {
+            this.value = value == null ? "" : value;
+        }
+    }
+
+    static void copyToClipboard(String value) {
+        var content = new ClipboardContent();
+        content.putString(value);
+        Clipboard.getSystemClipboard().setContent(content);
     }
 
     static class PortCell extends TableCell<ScanningResult, String> {
@@ -1319,7 +1385,7 @@ public class FXResultTable implements StateTransitionListener {
             for (var port : ports) {
                 if (port.trim().isEmpty()) continue;
                 var label = new Label(port.trim());
-                label.setStyle("-fx-background-color: rgba(0,229,255,0.10); -fx-text-fill: #00E5FF; -fx-padding: 2 6 2 6; -fx-background-radius: 4; -fx-border-color: rgba(0,229,255,0.25); -fx-border-radius: 4; -fx-border-width: 1; -fx-font-size: 12;");
+                label.getStyleClass().add("port-chip");
                 label.setMaxHeight(22);
                 box.getChildren().add(label);
             }

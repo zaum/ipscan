@@ -24,6 +24,10 @@ public class GUIConfig {
 	public boolean showScanStats;
 	public boolean askScanConfirmation;
 	public boolean autoStartScan;
+	/** UI theme: system, dark or light */
+	public String theme;
+	/** format of the last seen column: smart or a pattern accepted by DateTimeFormatter */
+	public String timeFormat;
 	
 	public int[] mainWindowSize;
 	public int[] mainWindowPosition;
@@ -56,6 +60,8 @@ public class GUIConfig {
 		showScanStats = preferences.getBoolean("showScanStats", true);
 		askScanConfirmation = preferences.getBoolean("askScanConfirmation", true);
 		autoStartScan = preferences.getBoolean("autoStartScan", false);
+		theme = preferences.get("theme", "system");
+		timeFormat = preferences.get("timeFormat", "smart");
 
 		isMainWindowMaximized = preferences.getBoolean("windowMaximized", false);
 		mainWindowSize = new int[] {preferences.getInt("windowWidth", 760), preferences.getInt("windowHeight", 640)};
@@ -73,6 +79,8 @@ public class GUIConfig {
 		preferences.putBoolean("showScanStats", showScanStats);
 		preferences.putBoolean("askScanConfirmation", askScanConfirmation);
 		preferences.putBoolean("autoStartScan", autoStartScan);
+		preferences.put("theme", theme);
+		preferences.put("timeFormat", timeFormat);
 
 		preferences.putBoolean("windowMaximized", isMainWindowMaximized);
 		if (!isMainWindowMaximized) {

@@ -9,13 +9,21 @@
     -fx-line: rgba(47,230,217,0.22);
     -fx-line-strong: rgba(47,230,217,0.42);
     -fx-cyan: #2FE6D9;
-    -fx-cyan-dim: #1B8F87;
+    -fx-cyan-dim: #2FA9A0;
     -fx-magenta: #FF3EC9;
     -fx-amber: #FFB020;
     -fx-red: #FF4757;
     -fx-green: #3CFF9E;
     -fx-text-hi: #E8F4F8;
-    -fx-text-dim: #6B8390;
+    -fx-text-dim: #8DA6B3;
+    -fx-dim-2: #6C7E8A;
+    -fx-field-bg: #060911;
+    -fx-header-bg: #080b14;
+    -fx-menu-bg: #0d1424;
+    -fx-row-text: #E0ECF0;
+    -fx-cell-text: #E8F4F8;
+    -fx-hover: rgba(47,230,217,0.05);
+    -fx-selected: rgba(80,90,100,0.25);
 
     -fx-background-color: -fx-void;
     -fx-font-family: 'JetBrains Mono', 'Consolas', 'Courier New';
@@ -125,7 +133,7 @@
 
 .context-menu .menu-item {
     -fx-background-color: transparent;
-    -fx-text-fill: #E8F4F8;
+    -fx-text-fill: -fx-cell-text;
     -fx-font-family: 'JetBrains Mono', 'Consolas', 'Courier New';
     -fx-font-size: 11;
 }
@@ -167,7 +175,7 @@
 }
 
 .controls-field {
-    -fx-background-color: #060911;
+    -fx-background-color: -fx-field-bg;
     -fx-border-color: -fx-line;
     -fx-border-radius: 4;
     -fx-background-radius: 4;
@@ -183,7 +191,7 @@
 }
 
 .controls-combo {
-    -fx-background-color: #060911;
+    -fx-background-color: -fx-field-bg;
     -fx-border-color: -fx-line;
     -fx-border-radius: 4;
     -fx-background-radius: 4;
@@ -192,6 +200,15 @@
     -fx-text-fill: -fx-cyan-dim;
     -fx-font-family: 'Chakra Petch', 'Segoe UI', 'Arial';
     -fx-font-weight: 600;
+}
+
+.controls-combo .arrow,
+.controls-combo .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.controls-combo .arrow {
+    -fx-background-color: -fx-cyan-dim;
 }
 
 .controls-combo .list-cell {
@@ -274,13 +291,13 @@
     -fx-font-weight: 700;
     -fx-font-size: 12;
     -fx-effect: dropshadow(gaussian, #2FE6D9, 10, 0.35, 0, 0);
-    -fx-padding: 10 24;
+    -fx-padding: 2 14;
     -fx-cursor: hand;
 }
 
 /* the play/stop glyph inside the scan button */
 .scan-button-icon {
-    -fx-font-size: 26px;
+    -fx-font-size: 15px;
 }
 
 .scan-button:hover {
@@ -310,7 +327,7 @@
 }
 
 .table-view .column-header-background {
-    -fx-background-color: #080b14;
+    -fx-background-color: -fx-header-bg;
     -fx-padding: 0 0 0 0;
 }
 
@@ -318,7 +335,7 @@
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-border-width: 0;
-    -fx-padding: 10 14;
+    -fx-padding: 10 6;
     -fx-size: 32;
 }
 
@@ -328,7 +345,7 @@
     -fx-text-fill: -fx-text-dim;
     -fx-font-size: 10;
     -fx-alignment: baseline-left;
-    -fx-padding: 0 14 0 0;
+    -fx-padding: 0 6 0 0;
 }
 
 /* auto-fit button column: no padding so the symbol is fully visible */
@@ -342,16 +359,16 @@
 }
 
 .table-view .filler {
-    -fx-background-color: #080b14;
+    -fx-background-color: -fx-header-bg;
 }
 
 .table-row-cell {
     -fx-background-color: transparent;
     -fx-border-color: rgba(47,230,217,0.1);
     -fx-border-width: 0 0 1 0;
-    -fx-text-fill: #E0ECF0;
+    -fx-text-fill: -fx-row-text;
     -fx-font-size: 12;
-    -fx-padding: 2 14;
+    -fx-padding: 2 6;
     -fx-cell-size: 28;
 }
 
@@ -360,31 +377,31 @@
 }
 
 .table-row-cell:hover {
-    -fx-background-color: rgba(47,230,217,0.05);
+    -fx-background-color: -fx-hover;
 }
 
 .table-row-cell:selected {
-    -fx-background-color: rgba(80,90,100,0.25);
+    -fx-background-color: -fx-selected;
     -fx-border-color: transparent;
     -fx-border-width: 0;
 }
 
 .table-row-cell:selected .table-cell {
-    -fx-text-fill: #E8F4F8;
+    -fx-text-fill: -fx-cell-text;
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-border-width: 0;
 }
 
 .table-view .table-cell {
-    -fx-padding: 2 14;
+    -fx-padding: 2 6;
     -fx-alignment: baseline-left;
-    -fx-text-fill: #E8F4F8;
+    -fx-text-fill: -fx-cell-text;
 }
 
 /* Status bar */
 .status-bar {
-    -fx-background-color: #060911;
+    -fx-background-color: -fx-field-bg;
     -fx-border-color: -fx-line;
     -fx-border-width: 1 0 0 0;
     -fx-padding: 8 18;
@@ -468,7 +485,7 @@
 }
 
 .text-dim {
-    -fx-text-fill: #4A5A64;
+    -fx-text-fill: -fx-dim-2;
 }
 
 /* Feeder area */
@@ -493,7 +510,7 @@
 }
 
 .scroll-bar .track {
-    -fx-background-color: rgba(47,230,217,0.05);
+    -fx-background-color: -fx-hover;
 }
 
 .scroll-bar .thumb {
@@ -585,7 +602,7 @@
 
 /* Context menus (IP↑ button, table column header, etc.) */
 .context-menu {
-    -fx-background-color: #0d1424;
+    -fx-background-color: -fx-menu-bg;
     -fx-border-color: -fx-line;
     -fx-border-width: 1;
     -fx-padding: 4 0;
@@ -608,4 +625,81 @@
 
 .context-menu .menu-item:focused .label {
     -fx-text-fill: -fx-cyan;
+}
+
+/* Adapter picker: arrow and dimmed addresses */
+.combo-arrow {
+    -fx-text-fill: -fx-cyan-dim;
+    -fx-font-size: 10;
+}
+
+.adapter-button {
+    -fx-cursor: hand;
+}
+
+.adapter-name {
+    -fx-text-fill: -fx-cell-text;
+    -fx-font-family: 'JetBrains Mono', 'Consolas', 'Courier New';
+    -fx-font-size: 11;
+}
+
+.adapter-address {
+    -fx-text-fill: -fx-text-dim;
+    -fx-font-family: 'JetBrains Mono', 'Consolas', 'Courier New';
+    -fx-font-size: 10.5;
+}
+
+.context-menu .custom-menu-item {
+    -fx-background-color: transparent;
+    -fx-padding: 5 12;
+}
+
+.context-menu .custom-menu-item:focused {
+    -fx-background-color: rgba(47,230,217,0.12);
+}
+
+/* Cell texts */
+.cell-text {
+    -fx-text-fill: -fx-cell-text;
+}
+
+.cell-dim {
+    -fx-text-fill: -fx-dim-2;
+}
+
+.cell-accent {
+    -fx-text-fill: -fx-cyan;
+}
+
+/* Copy icon that appears on row hover */
+.copy-icon {
+    -fx-text-fill: -fx-text-dim;
+    -fx-font-size: 12;
+    -fx-cursor: hand;
+    -fx-padding: 0 0 0 6;
+}
+
+.copy-icon:hover {
+    -fx-text-fill: -fx-cyan;
+}
+
+.copy-shape {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-text-dim;
+    -fx-stroke-width: 1;
+}
+
+.copy-icon:hover .copy-shape {
+    -fx-stroke: -fx-cyan;
+}
+
+.port-chip {
+    -fx-background-color: rgba(0,229,255,0.10);
+    -fx-text-fill: -fx-cyan;
+    -fx-padding: 2 6 2 6;
+    -fx-background-radius: 4;
+    -fx-border-color: rgba(0,229,255,0.25);
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+    -fx-font-size: 12;
 }

@@ -1,0 +1,47 @@
+/*
+ * Light variant of the cyberpunk theme.
+ *
+ * Only the palette is redefined here: every rule in cyberpunk.css resolves its
+ * colours from these looked-up variables, so the layout stays identical.
+ */
+
+.root {
+    -fx-void: #F2F5F8;
+    -fx-panel: #FFFFFF;
+    -fx-panel-2: #E8EEF3;
+    -fx-line: rgba(12,110,120,0.22);
+    -fx-line-strong: rgba(12,110,120,0.48);
+    -fx-cyan: #0E7C86;
+    -fx-cyan-dim: #3D9AA2;
+    -fx-magenta: #C2187F;
+    -fx-amber: #B86E00;
+    -fx-red: #C9273A;
+    -fx-green: #12894F;
+    -fx-text-hi: #10242E;
+    -fx-text-dim: #5D7682;
+    -fx-dim-2: #6F858F;
+    -fx-field-bg: #FFFFFF;
+    -fx-header-bg: #E9F0F5;
+    -fx-menu-bg: #FFFFFF;
+    -fx-row-text: #14303C;
+    -fx-cell-text: #14303C;
+    -fx-hover: rgba(14,124,134,0.08);
+    -fx-selected: rgba(14,124,134,0.18);
+}
+
+/* glows look muddy on a light background, keep flat surfaces instead */
+.title-label,
+.dialog-title,
+.scan-button,
+.scan-button:hover,
+.dialog-button:default,
+.opener-arrow:hover,
+.status-dot.dead,
+.status-dot.alive,
+.status-dot.ports {
+    -fx-effect: null;
+}
+
+.controls-field:focused {
+    -fx-effect: null;
+}

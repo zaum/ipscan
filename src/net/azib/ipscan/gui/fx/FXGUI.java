@@ -84,10 +84,7 @@ public class FXGUI extends Application {
         loadFonts();
 
         var scene = new Scene(mainWindow.getRoot(), windowSize[0], windowSize[1]);
-        var cssUrl = getClass().getResource("/css/cyberpunk.css");
-        if (cssUrl != null) {
-            scene.getStylesheets().add(cssUrl.toExternalForm());
-        }
+        Theme.apply(scene, guiConfig);
         scene.getRoot().getStyleClass().add("main-stage");
 
         stateMachine.init();

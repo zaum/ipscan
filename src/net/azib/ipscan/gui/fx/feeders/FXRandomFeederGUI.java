@@ -15,7 +15,7 @@ public class FXRandomFeederGUI extends FXAbstractFeederGUI {
 
     private TextField ipPrototypeField;
     private ComboBox<String> maskCombo;
-    private Spinner<Integer> countSpinner;
+    private TextField countField;
 
     public FXRandomFeederGUI() {
         feeder = new RandomFeeder();
@@ -44,20 +44,23 @@ public class FXRandomFeederGUI extends FXAbstractFeederGUI {
         );
         maskCombo.setValue("255.0.0.0");
 
+        // Row 0: base IP, mask and count side by side
+        var countLabel = new Label(getLabel("feeder.random.count") + ":");
+        countLabel.getStyleClass().add("controls-label");
+
+        countField = new TextField("100");
+        countField.getStyleClass().add("controls-field");
+        countField.setPrefColumnCount(6);
+        // digits only, so the value can be parsed safely on start
+        countField.textProperty().addListener((obs, oldText, newText) -> {
+            if (!newText.matches("[0-9]*")) countField.setText(oldText);
+        });
+
         grid.add(ipLabel, 0, 0);
         grid.add(ipPrototypeField, 1, 0);
         grid.add(maskCombo, 2, 0);
-
-        // Row 1: Count
-        var countLabel = new Label(getLabel("feeder.random.count"));
-        countLabel.getStyleClass().add("controls-label");
-
-        countSpinner = new Spinner<>(1, 100000000, 100);
-        countSpinner.setEditable(true);
-        countSpinner.getStyleClass().add("controls-field");
-
-        grid.add(countLabel, 0, 1);
-        grid.add(countSpinner, 1, 1);
+        grid.add(countLabel, 3, 0);
+        grid.add(countField, 4, 0);
 
         getChildren().add(grid);
     }
@@ -67,7 +70,7 @@ public class FXRandomFeederGUI extends FXAbstractFeederGUI {
         feeder = new RandomFeeder(
             ipPrototypeField.getText().trim(),
             maskCombo.getValue(),
-            countSpinner.getValue()
+            count()
         );
         return feeder;
     }
@@ -77,7 +80,7 @@ public class FXRandomFeederGUI extends FXAbstractFeederGUI {
         return new String[] {
             ipPrototypeField.getText().trim(),
             maskCombo.getValue(),
-            String.valueOf(countSpinner.getValue())
+            String.valueOf(count())
         };
     }
 
@@ -85,7 +88,17 @@ public class FXRandomFeederGUI extends FXAbstractFeederGUI {
     public void unserialize(String[] parts) {
         ipPrototypeField.setText(parts[0]);
         maskCombo.setValue(parts.length > 1 ? parts[1] : "255.0.0.0");
-        countSpinner.getValueFactory().setValue(parts.length > 2 ? Integer.parseInt(parts[2]) : 100);
+        countField.setText(parts.length > 2 ? parts[2] : "100");
+    }
+
+    private int count() {
+        var text = countField.getText().trim();
+        try {
+            return Math.max(1, Math.min(100_000_000, Integer.parseInt(text)));
+        }
+        catch (NumberFormatException e) {
+            return 100;
+        }
     }
 
     @Override

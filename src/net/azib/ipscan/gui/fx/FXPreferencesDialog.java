@@ -38,8 +38,7 @@ public class FXPreferencesDialog {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
         var scene = dialog.getDialogPane().getScene();
-        var cssUrl = getClass().getResource("/css/cyberpunk.css");
-        if (cssUrl != null) scene.getStylesheets().add(cssUrl.toExternalForm());
+        Theme.apply(scene, guiConfig);
         dialog.getDialogPane().getStyleClass().add("main-stage");
 
         var stage = (Stage) dialog.getDialogPane().getScene().getWindow();
@@ -51,6 +50,8 @@ public class FXPreferencesDialog {
             if (bt == ButtonType.OK) {
                 savePreferences();
                 globalConfig.store();
+                // the theme may have changed, refresh both windows without a restart
+                Theme.apply(owner.getScene(), guiConfig);
             }
             return null;
         });
@@ -65,7 +66,13 @@ public class FXPreferencesDialog {
     private CheckBox adaptTimeoutCheckbox, addRequestedPortsCheckbox;
     private CheckBox showInfoCheckbox, askConfirmationCheckbox, autoStartScanCheckbox;
     private CheckBox versionCheckCheckbox, allowReports;
-    private ComboBox<String> pingersCombo, languageCombo;
+    private ComboBox<String> pingersCombo, languageCombo, themeCombo, timeFormatCombo;
+    private static final String[] THEME_VALUES = {Theme.SYSTEM, Theme.DARK, Theme.LIGHT};
+    private static final String[] THEME_KEYS = {"theme.system", "theme.dark", "theme.light"};
+    private static final String[] TIME_FORMAT_VALUES = {"smart", "HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "dd/MM HH:mm"};
+    private static final String[] TIME_FORMAT_KEYS = {
+        "timeFormat.smart", "timeFormat.time", "timeFormat.dateTime", "timeFormat.short"
+    };
     private TextField notAvailableText, notScannedText;
     private ToggleGroup displayMethodGroup;
     private RadioButton allRadio, aliveRadio, portsRadio;
@@ -170,6 +177,20 @@ public class FXPreferencesDialog {
         var content = new VBox(12);
         content.setPadding(new Insets(12));
 
+        var appearanceGroup = createGroup(lbl("preferences.appearance"));
+        var appearanceGrid = new GridPane();
+        appearanceGrid.setHgap(8);
+        appearanceGrid.setVgap(6);
+        appearanceGrid.add(new Label(lbl("preferences.appearance.theme") + ":"), 0, 0);
+        themeCombo = new ComboBox<>();
+        themeCombo.getItems().addAll(lbl("theme.system"), lbl("theme.dark"), lbl("theme.light"));
+        appearanceGrid.add(themeCombo, 1, 0);
+        appearanceGrid.add(new Label(lbl("preferences.appearance.timeFormat") + ":"), 0, 1);
+        timeFormatCombo = new ComboBox<>();
+        for (var key : TIME_FORMAT_KEYS) timeFormatCombo.getItems().add(lbl(key));
+        appearanceGrid.add(timeFormatCombo, 1, 1);
+        appearanceGroup.getChildren().add(appearanceGrid);
+
         var listGroup = createGroup(lbl("preferences.display.list"));
         displayMethodGroup = new ToggleGroup();
         allRadio = new RadioButton(lbl("preferences.display.list." + GUIConfig.DisplayMethod.ALL));
@@ -211,16 +232,16 @@ public class FXPreferencesDialog {
         labelsGrid.add(notScannedText, 1, 1);
         labelsGroup.getChildren().add(labelsGrid);
 
-        content.getChildren().addAll(listGroup, labelsGroup, confirmGroup, startupGroup, langGroup, versionCheckCheckbox, allowReports);
+        content.getChildren().addAll(appearanceGroup, listGroup, labelsGroup, confirmGroup, startupGroup, langGroup, versionCheckCheckbox, allowReports);
         tab.setContent(new ScrollPane(content));
         return tab;
     }
 
     private VBox createGroup(String title) {
         var group = new VBox(6);
-        group.setStyle("-fx-border-color: rgba(47,230,217,0.2); -fx-border-radius: 4; -fx-padding: 8; -fx-border-width: 1;");
+        group.setStyle("-fx-border-color: -fx-line; -fx-border-radius: 4; -fx-padding: 8; -fx-border-width: 1;");
         var label = new Label(title);
-        label.setStyle("-fx-font-weight: bold; -fx-text-fill: #2FE6D9;");
+        label.setStyle("-fx-font-weight: bold; -fx-text-fill: -fx-cyan;");
         group.getChildren().add(label);
         return group;
     }
@@ -244,6 +265,22 @@ public class FXPreferencesDialog {
         allowReports.setSelected(globalConfig.allowReports);
         notAvailableText.setText(scannerConfig.notAvailableText);
         notScannedText.setText(scannerConfig.notScannedText);
+
+        for (var i = 0; i < THEME_VALUES.length; i++) {
+            if (THEME_VALUES[i].equals(guiConfig.theme)) {
+                themeCombo.getSelectionModel().select(i);
+                break;
+            }
+        }
+        if (themeCombo.getSelectionModel().isEmpty()) themeCombo.getSelectionModel().select(0);
+
+        for (var i = 0; i < TIME_FORMAT_VALUES.length; i++) {
+            if (TIME_FORMAT_VALUES[i].equals(guiConfig.timeFormat)) {
+                timeFormatCombo.getSelectionModel().select(i);
+                break;
+            }
+        }
+        if (timeFormatCombo.getSelectionModel().isEmpty()) timeFormatCombo.getSelectionModel().select(0);
 
         switch (guiConfig.displayMethod) {
             case ALL -> allRadio.setSelected(true);
@@ -300,6 +337,11 @@ public class FXPreferencesDialog {
         globalConfig.allowReports = allowReports.isSelected();
         scannerConfig.notAvailableText = notAvailableText.getText();
         scannerConfig.notScannedText = notScannedText.getText();
+
+        var themeIdx = themeCombo.getSelectionModel().getSelectedIndex();
+        if (themeIdx >= 0 && themeIdx < THEME_VALUES.length) guiConfig.theme = THEME_VALUES[themeIdx];
+        var formatIdx = timeFormatCombo.getSelectionModel().getSelectedIndex();
+        if (formatIdx >= 0 && formatIdx < TIME_FORMAT_VALUES.length) guiConfig.timeFormat = TIME_FORMAT_VALUES[formatIdx];
 
         if (allRadio.isSelected()) guiConfig.displayMethod = GUIConfig.DisplayMethod.ALL;
         else if (aliveRadio.isSelected()) guiConfig.displayMethod = GUIConfig.DisplayMethod.ALIVE;

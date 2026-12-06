@@ -28,6 +28,8 @@ public final class Config {
 	private OpenersConfig openersConfig;
 	/** default openers per IP are stored here */
 	private DefaultOpenerConfig defaultOpenerConfig;
+	/** last seen times per IP are stored here */
+	private LastSeenConfig lastSeenConfig;
 
 	Config() {
 		preferences = Preferences.userRoot().node("ipscan");
@@ -36,6 +38,7 @@ public final class Config {
 		favoritesConfig = new FavoritesConfig(preferences);
 		openersConfig = new OpenersConfig(preferences);
 		defaultOpenerConfig = new DefaultOpenerConfig(this);
+		lastSeenConfig = new LastSeenConfig(this);
 		language = preferences.get("language", "system");
 		gaClientId = preferences.get("gaClientId", null);
 		if (gaClientId == null) {
@@ -63,6 +66,7 @@ public final class Config {
 		guiConfig.store();
 		favoritesConfig.store();
 		openersConfig.store();
+		lastSeenConfig.save();
 	}
 
 	public Preferences getPreferences() {
@@ -130,6 +134,13 @@ public final class Config {
 
 	public DefaultOpenerConfig forDefaultOpeners() {
 		return defaultOpenerConfig;
+	}
+
+	/**
+	 * @return last seen times of the scanned addresses
+	 */
+	public LastSeenConfig forLastSeen() {
+		return lastSeenConfig;
 	}
 	
 	/**

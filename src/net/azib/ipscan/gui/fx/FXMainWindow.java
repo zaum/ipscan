@@ -160,6 +160,11 @@ public class FXMainWindow implements ScanningProgressCallback {
         feederCombo = feederRegistry.getFeederCombo();
         feederCombo.getStyleClass().add("controls-combo");
 
+        // the scan button must be exactly as tall as the controls next to it
+        scanButton.minHeightProperty().bind(feederCombo.heightProperty());
+        scanButton.prefHeightProperty().bind(feederCombo.heightProperty());
+        scanButton.maxHeightProperty().bind(feederCombo.heightProperty());
+
         feederPanel = feederRegistry.getContainer();
 
         bar.getChildren().addAll(scanButton, feederCombo, feederPanel);

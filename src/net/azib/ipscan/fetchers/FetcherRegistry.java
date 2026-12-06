@@ -60,6 +60,7 @@ public class FetcherRegistry {
 			addDefaultFetcher(MACVendorFetcher.ID);
 			addDefaultFetcher(CommentFetcher.ID);
 			addDefaultFetcher(OpenerColumnFetcher.ID);
+			addDefaultFetcher(LastSeenFetcher.ID);
 		}
 		else {
 			var fetcherPrefs = fetcherPrefValue.split("###");
@@ -72,6 +73,8 @@ public class FetcherRegistry {
 					selectedFetchers.put(fetcherPref, fetcher);
 				}
 			}
+			// the last seen column is new, add it also to previously saved lists
+			addDefaultFetcher(LastSeenFetcher.ID);
 		}
 	}
 
