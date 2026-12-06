@@ -706,7 +706,6 @@ public class FXResultTable implements StateTransitionListener {
         // press/reorder handling and always reaches our handler
         var label = new Label("<->");
         label.setMaxWidth(44);
-        label.setStyle("-fx-text-fill: #2FE6D9; -fx-cursor: hand; -fx-alignment: center; -fx-padding: 0;");
         label.setOnMouseClicked(e -> autoFitColumns());
         col.setGraphic(label);
 
@@ -1037,7 +1036,6 @@ public class FXResultTable implements StateTransitionListener {
             if (IPFetcher.ID.equals(fetcher.getId())) continue;
 
             var item = new CheckMenuItem(fetcher.getFullName());
-            item.setStyle("-fx-text-fill: #E8F4F8;");
             item.setSelected(selected.contains(fetcher));
             item.setOnAction(ev -> toggleFetcher(fetcher));
             menu.getItems().add(item);
@@ -1258,7 +1256,6 @@ public class FXResultTable implements StateTransitionListener {
                 if (name.startsWith("opener.")) continue;
                 var opener = config.getOpener(name);
                 var item = new MenuItem(name.replace("&", ""));
-                item.setStyle("-fx-text-fill: #E8F4F8;");
                 item.setOnAction(ev -> {
                     menu.hide();
                     var ip = result.getAddress().getHostAddress();
@@ -1508,7 +1505,7 @@ public class FXResultTable implements StateTransitionListener {
                     setStyle("");
                 } else {
                     setText(item);
-                    setStyle("-fx-text-fill: #4A5A64;");
+                    setStyle("-fx-text-fill: -fx-dim-2;");
                     setGraphic(null);
                     setContentDisplay(ContentDisplay.TEXT_ONLY);
                 }

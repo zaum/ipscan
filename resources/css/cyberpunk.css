@@ -356,6 +356,9 @@
 .table-view .column-header.autofit-button .label {
     -fx-padding: 0;
     -fx-font-size: 13;
+    -fx-text-fill: -fx-cyan;
+    -fx-cursor: hand;
+    -fx-alignment: center;
 }
 
 .table-view .filler {
