@@ -1,5 +1,8 @@
 package net.azib.ipscan.gui.fx;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
@@ -32,6 +35,7 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -51,7 +55,9 @@ public class FXResultTable implements StateTransitionListener {
     private List<Fetcher> currentFetchers = new ArrayList<>();
     private Runnable triggerRescan;
     private boolean initialAutoFitPending = true;
-    private boolean refreshPending;
+    /** repaints the visible cells from the model a few times per second */
+    private final Timeline liveUpdater = new Timeline(
+        new KeyFrame(Duration.millis(250), event -> refreshVisibleCells()));
     private final java.util.Set<javafx.scene.control.skin.TableColumnHeader> handledHeaders =
         java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
 
@@ -90,6 +96,8 @@ public class FXResultTable implements StateTransitionListener {
             Platform.runLater(this::saveColumnOrder);
         });
         tableView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        liveUpdater.setCycleCount(Animation.INDEFINITE);
+        liveUpdater.play();
         tableView.getStyleClass().add("table-view");
         tableView.setPlaceholder(new Label(""));
 
@@ -667,7 +675,7 @@ public class FXResultTable implements StateTransitionListener {
         return value == null ? "" : value.toString();
     }
 
-    static class TypeCell extends TableCell<ScanningResult, String> {
+    static class TypeCell extends ResultCell {
         @Override
         protected void updateItem(String item, boolean empty) {
             super.updateItem(item, empty);
@@ -917,10 +925,8 @@ public class FXResultTable implements StateTransitionListener {
             if (scanningResults.isRegistered(result)) {
                 var idx = scanningResults.update(result);
                 if (idx >= 0 && idx < items.size()) {
-                    // the values of a result are changed in place, so a plain TableView refresh is
-                    // enough; replacing the item in the list would repaint the whole row on every
-                    // update, which made rows blink under the mouse while scanning
-                    refreshRows();
+                    // the cells pick the new values up from the model by themselves,
+                    // so no list change and no table refresh is needed here
                 }
             } else {
                 var idx = items.size();
@@ -930,17 +936,11 @@ public class FXResultTable implements StateTransitionListener {
         });
     }
 
-    /**
-     * Refreshes the visible cells once per UI pulse, no matter how many results
-     * were updated in the meantime.
-     */
-    private void refreshRows() {
-        if (refreshPending) return;
-        refreshPending = true;
-        Platform.runLater(() -> {
-            refreshPending = false;
-            tableView.refresh();
-        });
+    private void refreshVisibleCells() {
+        if (items.isEmpty()) return;
+        for (var node : tableView.lookupAll(".table-cell")) {
+            if (node instanceof ResultCell cell) cell.refreshFromModel();
+        }
     }
 
     public void removeAll() {
@@ -1125,7 +1125,24 @@ public class FXResultTable implements StateTransitionListener {
     public void transitionTo(ScanningState state, Transition transition) {
     }
 
-    static class IPCell extends TableCell<ScanningResult, String> {
+    /**
+     * Base class of the result cells. It can re-read its value from the model and
+     * repaint only itself, without asking the TableView to rebuild whole rows
+     * (which made rows blink while a scan updated them).
+     */
+    abstract static class ResultCell extends TableCell<ScanningResult, String> {
+        void refreshFromModel() {
+            if (isEmpty() || getTableRow() == null || getTableColumn() == null) return;
+            var index = getIndex();
+            if (index < 0 || getTableRow().getItem() == null) return;
+            var value = getTableColumn().getCellData(index);
+            var text = value == null ? null : value.toString();
+            if (Objects.equals(text, getItem())) return;
+            updateItem(text, false);
+        }
+    }
+
+    static class IPCell extends ResultCell {
         private final HBox box = new HBox(8);
         private final Circle dot = new Circle(4.5);
         private final Label text = new Label();
@@ -1162,7 +1179,7 @@ public class FXResultTable implements StateTransitionListener {
         }
     }
 
-    static class PingCell extends TableCell<ScanningResult, String> {
+    static class PingCell extends ResultCell {
         private static final String ALIGN_STYLE = "-fx-alignment: center-right;";
 
         PingCell() { setStyle(ALIGN_STYLE); }
@@ -1196,7 +1213,7 @@ public class FXResultTable implements StateTransitionListener {
         }
     }
 
-    class OpenerCell extends TableCell<ScanningResult, String> {
+    class OpenerCell extends ResultCell {
         OpenerCell() {
             setOnMouseClicked(e -> {
                 if (isEmpty() || getItem() == null || getItem().isEmpty()) return;
@@ -1301,7 +1318,7 @@ public class FXResultTable implements StateTransitionListener {
         }
     }
 
-    class CommentCell extends TableCell<ScanningResult, String> {
+    class CommentCell extends ResultCell {
         private TextField editor;
 
         CommentCell() {
@@ -1361,7 +1378,7 @@ public class FXResultTable implements StateTransitionListener {
         }
     }
 
-    static class DefaultCell extends TableCell<ScanningResult, String> {
+    static class DefaultCell extends ResultCell {
         private final HBox box = new HBox(6);
         private final Label text = new Label();
         private final CopyGlyph copy = new CopyGlyph();
@@ -1474,7 +1491,7 @@ public class FXResultTable implements StateTransitionListener {
         Clipboard.getSystemClipboard().setContent(content);
     }
 
-    static class PortCell extends TableCell<ScanningResult, String> {
+    static class PortCell extends ResultCell {
         private final HBox box = new HBox(4);
 
         PortCell() {
