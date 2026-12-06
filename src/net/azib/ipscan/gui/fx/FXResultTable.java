@@ -192,6 +192,17 @@ public class FXResultTable implements StateTransitionListener {
 
         tableView.setRowFactory(tv -> {
             var row = new TableRow<ScanningResult>();
+            // the highlight is kept in a style class instead of the :hover pseudo class:
+            // item updates during a scan re-evaluate the pseudo classes of the row,
+            // which made the row under the cursor blink
+            row.hoverProperty().addListener((obs, wasHovered, hovered) -> {
+                if (hovered) {
+                    if (!row.getStyleClass().contains("row-hovered")) row.getStyleClass().add("row-hovered");
+                }
+                else {
+                    row.getStyleClass().remove("row-hovered");
+                }
+            });
             row.setOnMouseClicked(e -> {
                 if (e.getClickCount() == 2 && !row.isEmpty()) {
                     var r = row.getItem();

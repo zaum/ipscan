@@ -376,7 +376,7 @@
     -fx-background-color: transparent;
 }
 
-.table-row-cell:hover {
+.table-row-cell.row-hovered {
     -fx-background-color: -fx-hover;
 }
 
