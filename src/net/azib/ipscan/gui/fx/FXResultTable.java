@@ -1043,7 +1043,7 @@ public class FXResultTable implements StateTransitionListener {
 
         IPCell() {
             box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            copy.visibleProperty().bind(hoverProperty());
+            copy.install(this);
             box.getChildren().addAll(dot, text, copy);
             setText(null);
         }
@@ -1278,7 +1278,7 @@ public class FXResultTable implements StateTransitionListener {
 
         DefaultCell() {
             box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            copy.visibleProperty().bind(hoverProperty());
+            copy.install(this);
             box.getChildren().addAll(text, copy);
             setText(null);
         }
@@ -1317,6 +1317,8 @@ public class FXResultTable implements StateTransitionListener {
      * A small copy-to-clipboard glyph, visible only while the mouse is over the row.
      */
     static class CopyGlyph extends javafx.scene.layout.StackPane {
+        private final javafx.animation.PauseTransition delay =
+            new javafx.animation.PauseTransition(javafx.util.Duration.seconds(1));
         private String value = "";
 
         CopyGlyph() {
@@ -1334,14 +1336,45 @@ public class FXResultTable implements StateTransitionListener {
             setMinSize(16, 16);
             setMaxSize(16, 16);
             setCursor(javafx.scene.Cursor.HAND);
+            setVisible(false);
             setOnMouseClicked(event -> {
                 event.consume();
                 copyToClipboard(value);
+            });
+            delay.setOnFinished(event -> {
+                if (isCopyable()) setVisible(true);
+            });
+        }
+
+        /**
+         * Reveals the glyph only after the mouse rested on the cell for a second,
+         * so it does not flicker while rows are being updated by a scan.
+         */
+        void install(javafx.scene.Node owner) {
+            owner.hoverProperty().addListener((obs, wasHovered, hovered) -> {
+                if (hovered && isCopyable()) {
+                    delay.playFromStart();
+                }
+                else {
+                    delay.stop();
+                    setVisible(false);
+                }
             });
         }
 
         void setValue(String value) {
             this.value = value == null ? "" : value;
+            if (!isCopyable()) {
+                delay.stop();
+                setVisible(false);
+            }
+        }
+
+        /**
+         * There is nothing to copy from empty cells or placeholders.
+         */
+        private boolean isCopyable() {
+            return !isPlaceholder(value);
         }
     }
 
