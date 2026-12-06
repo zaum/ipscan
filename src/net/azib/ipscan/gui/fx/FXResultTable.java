@@ -1193,6 +1193,12 @@ public class FXResultTable implements StateTransitionListener {
                 setText("");
                 return;
             }
+            if (item.equals("▶")) {
+                // the launch arrow must stay clearly visible in its own column
+                setText(item);
+                setStyle("-fx-text-fill: #2FE6D9; -fx-font-size: 15px; -fx-cursor: hand;");
+                return;
+            }
             setText(item);
             setStyle("-fx-text-fill: #2FE6D9; -fx-cursor: hand;");
         }

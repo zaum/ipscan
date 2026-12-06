@@ -32,7 +32,8 @@ public class OpenerLaunchFetcher extends AbstractFetcher {
 	}
 
 	public Object scan(ScanningSubject subject) {
-		var ip = subject.getAddress().getHostAddress();
-		return defaultOpenerConfig.get(ip) != null ? "▶" : "";
+		// every IP has a default opener, so the launch arrow is always shown
+		var openerName = defaultOpenerConfig.getOrDefault(subject.getAddress().getHostAddress());
+		return openersConfig.getOpener(openerName) != null ? "▶" : "";
 	}
 }
