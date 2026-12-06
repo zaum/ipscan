@@ -146,12 +146,12 @@ public class FXResultTable implements StateTransitionListener {
 
         contextMenu.getItems().add(new SeparatorMenuItem());
 
+        // a Menu does not fire an action, so the opener lists are (re)built when the
+        // context menu itself is about to open, before the submenus are populated
         var openersItem = new Menu(Labels.getLabel("menu.commands.show").replace("&", ""));
-        openersItem.setOnAction(e -> rebuildOpenersMenu(openersItem));
         contextMenu.getItems().add(openersItem);
 
         var setOpenerItem = new Menu(Labels.getLabel("menu.commands.setOpener").replace("&", ""));
-        setOpenerItem.setOnAction(e -> rebuildSetOpenerMenu(setOpenerItem));
         contextMenu.getItems().add(setOpenerItem);
 
         var openByItem = new MenuItem(Labels.getLabel("menu.commands.openBy").replace("&", ""));
@@ -166,11 +166,15 @@ public class FXResultTable implements StateTransitionListener {
 
         contextMenu.setOnShowing(e -> {
             var hasSelection = tableView.getSelectionModel().getSelectedItem() != null;
+            rebuildOpenersMenu(openersItem);
+            rebuildSetOpenerMenu(setOpenerItem);
             detailsItem.setDisable(!hasSelection);
             rescanItem.setDisable(!hasSelection || !stateMachine.inState(ScanningState.IDLE));
             deleteItem.setDisable(!hasSelection || !stateMachine.inState(ScanningState.IDLE));
             copyItem.setDisable(!hasSelection);
             copyDetailsItem.setDisable(!hasSelection);
+            openersItem.setDisable(!hasSelection);
+            setOpenerItem.setDisable(!hasSelection);
             openByItem.setDisable(!hasSelection);
             var defName = getDefaultOpenerName();
             openByItem.setText((defName != null ? Labels.getLabel("menu.commands.openBy").replace("&", "") + " " + defName : Labels.getLabel("menu.commands.openBy").replace("&", "")));
