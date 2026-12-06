@@ -45,3 +45,28 @@
 .controls-field:focused {
     -fx-effect: null;
 }
+
+/* darker type colours are needed on the light background */
+.type-printer {
+    -fx-text-fill: #0277BD;
+}
+
+.type-camera {
+    -fx-text-fill: #C2410C;
+}
+
+.type-nas {
+    -fx-text-fill: #33691E;
+}
+
+.type-windows {
+    -fx-text-fill: #1565C0;
+}
+
+.type-mobile {
+    -fx-text-fill: #3F51B5;
+}
+
+.type-linux {
+    -fx-text-fill: #1B7F5A;
+}

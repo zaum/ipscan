@@ -703,3 +703,48 @@
     -fx-border-width: 1;
     -fx-font-size: 12;
 }
+
+/* Device type column */
+.type-cell {
+    -fx-font-weight: 600;
+}
+
+.type-router {
+    -fx-text-fill: -fx-amber;
+}
+
+.type-homeassistant {
+    -fx-text-fill: -fx-green;
+}
+
+.type-printer {
+    -fx-text-fill: #4FC3F7;
+}
+
+.type-camera {
+    -fx-text-fill: #FF8A65;
+}
+
+.type-nas {
+    -fx-text-fill: #9CCC65;
+}
+
+.type-windows {
+    -fx-text-fill: #4FA8FF;
+}
+
+.type-mobile {
+    -fx-text-fill: #9BB8FF;
+}
+
+.type-iot {
+    -fx-text-fill: -fx-magenta;
+}
+
+.type-linux {
+    -fx-text-fill: #66D9A0;
+}
+
+.type-unknown {
+    -fx-text-fill: -fx-text-dim;
+}

@@ -596,6 +596,19 @@ public class FXResultTable implements StateTransitionListener {
                 var col = createColumn(fetcher);
                 tableView.getColumns().add(col);
             }
+            // derived column, not bound to a fetcher: it combines hostname, ports and vendor.
+            // placed after the hostname, so it stays visible without scrolling
+            var typeColumn = createTypeColumn();
+            var hostnameIndex = -1;
+            for (var i = 0; i < tableView.getColumns().size(); i++) {
+                if (tableView.getColumns().get(i).getUserData() instanceof Fetcher fetcher
+                    && HostnameFetcher.ID.equals(fetcher.getId())) {
+                    hostnameIndex = i;
+                    break;
+                }
+            }
+            if (hostnameIndex >= 0) tableView.getColumns().add(hostnameIndex + 1, typeColumn);
+            else tableView.getColumns().add(typeColumn);
 
             syncItems();
             installAutoFitHandler();
@@ -607,6 +620,55 @@ public class FXResultTable implements StateTransitionListener {
                 Platform.runLater(this::autoFitColumns);
             }
         });
+    }
+
+    /**
+     * Column showing the guessed kind of the device (router, IoT, Windows, ...).
+     * It is derived from values of other fetchers, therefore it is not a fetcher itself.
+     */
+    private TableColumn<ScanningResult, String> createTypeColumn() {
+        var col = new TableColumn<ScanningResult, String>(Labels.getLabel("column.type"));
+        col.setMinWidth(90);
+        col.setPrefWidth(130);
+        col.setMaxWidth(240);
+        col.setSortable(true);
+        col.setUserData(null);
+        col.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(classify(cd.getValue())));
+        col.setComparator(String::compareTo);
+        col.setCellFactory(c -> new TypeCell());
+        return col;
+    }
+
+    private String classify(ScanningResult result) {
+        if (result == null || !result.isReady()) return "";
+        return DeviceTypes.classify(
+            result.getAddress().getHostAddress(),
+            valueOf(result, HostnameFetcher.ID),
+            valueOf(result, PortsFetcher.ID),
+            valueOf(result, MACVendorFetcher.ID));
+    }
+
+    private String valueOf(ScanningResult result, String fetcherId) {
+        var idx = scanningResults.getFetcherIndex(fetcherId);
+        if (idx < 0 || idx >= result.getValues().size()) return "";
+        var value = result.getValues().get(idx);
+        return value == null ? "" : value.toString();
+    }
+
+    static class TypeCell extends TableCell<ScanningResult, String> {
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            getStyleClass().removeAll("type-cell", "type-router", "type-homeassistant", "type-printer", "type-camera",
+                "type-nas", "type-windows", "type-mobile", "type-iot", "type-linux", "type-unknown");
+            if (empty || item == null || item.isEmpty()) {
+                setText(null);
+                return;
+            }
+            setText(item);
+            getStyleClass().add("type-cell");
+            getStyleClass().add(DeviceTypes.styleClass(item));
+        }
     }
 
     private TableColumn<ScanningResult, String> createAutoFitButtonColumn() {
