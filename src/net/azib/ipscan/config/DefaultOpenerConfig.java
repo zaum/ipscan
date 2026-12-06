@@ -61,6 +61,21 @@ public class DefaultOpenerConfig {
 		return defaults.getProperty(ip);
 	}
 
+	/**
+	 * @return the name of the opener used for IPs without an explicit assignment
+	 */
+	public static String defaultOpenerName() {
+		return Labels.getLabel("opener.web");
+	}
+
+	/**
+	 * @return the assigned opener, or the default opener (Web Browser) if nothing was assigned
+	 */
+	public String getOrDefault(String ip) {
+		var assigned = get(ip);
+		return assigned != null ? assigned : defaultOpenerName();
+	}
+
 	public void set(String ip, String openerName) {
 		if (openerName == null) defaults.remove(ip);
 		else defaults.setProperty(ip, openerName);

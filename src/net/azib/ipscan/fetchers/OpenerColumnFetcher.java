@@ -11,7 +11,7 @@ import net.azib.ipscan.core.ScanningSubject;
 
 /**
  * A fetcher that shows the default Opener configured for every IP.
- * If no default Opener is set for an IP, a question mark ("?") is shown.
+ * If no default Opener is set for an IP, the Web Browser opener is shown.
  *
  * @author Anton Keks
  */
@@ -31,9 +31,6 @@ public class OpenerColumnFetcher extends AbstractFetcher {
 	}
 
 	public Object scan(ScanningSubject subject) {
-		var ip = subject.getAddress().getHostAddress();
-		var openerName = defaultOpenerConfig.get(ip);
-		if (openerName != null) return openerName;
-		return "—";
+		return defaultOpenerConfig.getOrDefault(subject.getAddress().getHostAddress());
 	}
 }

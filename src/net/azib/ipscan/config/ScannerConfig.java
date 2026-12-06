@@ -66,8 +66,17 @@ public class ScannerConfig {
 			portString = DEFAULT_PORT_STRING;
 		}
 		useRequestedPorts = preferences.getBoolean("useRequestedPorts", true);
-		notAvailableText = preferences.get("notAvailableText", Labels.getLabel("fetcher.value.notAvailable"));
-		notScannedText = preferences.get("notScannedText", Labels.getLabel("fetcher.value.notScanned"));
+		// empty by default: cells for missing values stay blank instead of showing a placeholder
+		notAvailableText = withoutLegacyPlaceholder(preferences.get("notAvailableText", ""), "[n/a]");
+		notScannedText = withoutLegacyPlaceholder(preferences.get("notScannedText", ""), "[n/s]");
+	}
+
+	/**
+	 * Older versions persisted their placeholder text into the preferences.
+	 * Such a value is treated as the current (empty) default.
+	 */
+	private static String withoutLegacyPlaceholder(String text, String legacyDefault) {
+		return text == null || legacyDefault.equals(text) ? "" : text;
 	}
 
 	private static boolean isValidPortString(String portString) {

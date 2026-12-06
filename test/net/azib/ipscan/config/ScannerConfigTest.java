@@ -42,6 +42,22 @@ public class ScannerConfigTest {
 		assertEquals(DEFAULT_PORT_STRING, portStringFor("foo"));
 	}
 
+	@Test
+	public void emptyValuePlaceholdersAreEmptyByDefault() {
+		var config = new ScannerConfig(preferences);
+		assertEquals("", config.notAvailableText);
+		assertEquals("", config.notScannedText);
+	}
+
+	@Test
+	public void migratesLegacyPlaceholderTextToEmpty() {
+		when(preferences.get("notAvailableText", "")).thenReturn("[n/a]");
+		when(preferences.get("notScannedText", "")).thenReturn("[n/s]");
+		var config = new ScannerConfig(preferences);
+		assertEquals("", config.notAvailableText);
+		assertEquals("", config.notScannedText);
+	}
+
 	private String portStringFor(String storedPortString) {
 		when(preferences.get("portString", DEFAULT_PORT_STRING)).thenReturn(storedPortString);
 		return new ScannerConfig(preferences).portString;

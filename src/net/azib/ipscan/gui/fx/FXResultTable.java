@@ -343,7 +343,7 @@ public class FXResultTable implements StateTransitionListener {
     private String getDefaultOpenerName() {
         var r = tableView.getSelectionModel().getSelectedItem();
         if (r == null) return null;
-        return defaultOpenerConfig.get(r.getAddress().getHostAddress());
+        return defaultOpenerConfig.getOrDefault(r.getAddress().getHostAddress());
     }
 
     private void setDefaultOpener(String openerName) {
@@ -363,7 +363,7 @@ public class FXResultTable implements StateTransitionListener {
         if (sel.isEmpty()) return;
         var openersConfig = Config.getConfig().forOpeners();
         for (var r : new ArrayList<>(sel)) {
-            var name = defaultOpenerConfig.get(r.getAddress().getHostAddress());
+            var name = defaultOpenerConfig.getOrDefault(r.getAddress().getHostAddress());
             if (name == null) continue;
             var opener = openersConfig.getOpener(name);
             if (opener == null || opener.execString == null) continue;
@@ -1122,7 +1122,7 @@ public class FXResultTable implements StateTransitionListener {
             var row = getTableRow() != null ? getTableRow().getItem() : null;
             if (row == null) return;
             var ip = row.getAddress().getHostAddress();
-            var openerName = defaultOpenerConfig.get(ip);
+            var openerName = defaultOpenerConfig.getOrDefault(ip);
             if (openerName == null) return;
             var openersConfig = Config.getConfig().forOpeners();
             var opener = openersConfig.getOpener(openerName);
