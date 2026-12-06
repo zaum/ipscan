@@ -3,6 +3,7 @@ package net.azib.ipscan.gui.fx;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
+import javafx.scene.image.Image;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import net.azib.ipscan.config.*;
@@ -78,6 +79,7 @@ public class FXGUI extends Application {
         var windowSize = guiConfig.mainWindowSize;
 
         mainWindow.init(stage);
+        loadWindowIcons(stage);
 
         loadFonts();
 
@@ -120,6 +122,23 @@ public class FXGUI extends Application {
         }
 
         staticInjector = null;
+    }
+
+    /**
+     * Sets the window and taskbar icons from the bundled images, so the launcher
+     * and the running application show the same icon at every size Windows needs.
+     */
+    private void loadWindowIcons(Stage stage) {
+        for (var size : new int[]{32, 48, 128, 256}) {
+            var stream = getClass().getResourceAsStream("/images/icon" + size + ".png");
+            if (stream == null) continue;
+            try (stream) {
+                stage.getIcons().add(new Image(stream));
+            }
+            catch (Exception e) {
+                LOG.warning("Cannot load window icon of size " + size + ": " + e.getMessage());
+            }
+        }
     }
 
     private static void loadFonts() {

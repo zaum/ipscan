@@ -278,6 +278,11 @@
     -fx-cursor: hand;
 }
 
+/* the play/stop glyph inside the scan button */
+.scan-button-icon {
+    -fx-font-size: 26px;
+}
+
 .scan-button:hover {
     -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, rgba(47,230,217,0.26), rgba(47,230,217,0.08));
     -fx-effect: dropshadow(gaussian, #2FE6D9, 18, 0.6, 0, 0);

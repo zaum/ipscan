@@ -136,6 +136,7 @@ public class FXMainWindow implements ScanningProgressCallback {
         scanButton = new Button();
         scanButton.getStyleClass().add("scan-button");
         scanButtonIcon = new Label("\u25B6");
+        scanButtonIcon.getStyleClass().add("scan-button-icon");
         scanButtonIcon.setMouseTransparent(true);
         scanButton.setGraphic(scanButtonIcon);
         scanButton.setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
