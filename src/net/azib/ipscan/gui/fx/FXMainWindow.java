@@ -142,13 +142,13 @@ public class FXMainWindow implements ScanningProgressCallback {
         scanButton.setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
         scanButton.setGraphicTextGap(6);
         scanButton.setEllipsisString("");
-        scanButton.setMinWidth(36);
+        scanButton.setMinWidth(112);
         scanButton.setOnAction(e -> handleScanClick());
         // when narrow, show only icon – icon stays visible because graphic is not ellipsized
         scanButton.widthProperty().addListener((obs, o, n) -> {
             double w = n.doubleValue();
             if (w <= 0 || scanButtonFullText == null) return;
-            boolean narrow = w < 80;
+            boolean narrow = w < 100;
             boolean isIconOnly = scanButton.getText().isEmpty();
             if (narrow != isIconOnly) {
                 scanButton.setText(narrow ? "" : scanButtonFullText);
@@ -230,7 +230,7 @@ public class FXMainWindow implements ScanningProgressCallback {
             }
             // keep icon visible even when text is hidden: graphic is never ellipsized
             double w = scanButton.getWidth();
-            boolean narrow = w > 0 && w < 80;
+            boolean narrow = w > 0 && w < 100;
             scanButton.setText(narrow ? "" : label);
         });
     }
