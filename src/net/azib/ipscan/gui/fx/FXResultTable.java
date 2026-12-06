@@ -51,6 +51,7 @@ public class FXResultTable implements StateTransitionListener {
     private List<Fetcher> currentFetchers = new ArrayList<>();
     private Runnable triggerRescan;
     private boolean initialAutoFitPending = true;
+    private boolean refreshPending;
     private final java.util.Set<javafx.scene.control.skin.TableColumnHeader> handledHeaders =
         java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
 
@@ -916,13 +917,29 @@ public class FXResultTable implements StateTransitionListener {
             if (scanningResults.isRegistered(result)) {
                 var idx = scanningResults.update(result);
                 if (idx >= 0 && idx < items.size()) {
-                    items.set(idx, result);
+                    // the values of a result are changed in place, so a plain TableView refresh is
+                    // enough; replacing the item in the list would repaint the whole row on every
+                    // update, which made rows blink under the mouse while scanning
+                    refreshRows();
                 }
             } else {
                 var idx = items.size();
                 scanningResults.registerAtIndex(idx, result);
                 items.add(result);
             }
+        });
+    }
+
+    /**
+     * Refreshes the visible cells once per UI pulse, no matter how many results
+     * were updated in the meantime.
+     */
+    private void refreshRows() {
+        if (refreshPending) return;
+        refreshPending = true;
+        Platform.runLater(() -> {
+            refreshPending = false;
+            tableView.refresh();
         });
     }
 
