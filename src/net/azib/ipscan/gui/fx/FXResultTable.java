@@ -923,11 +923,9 @@ public class FXResultTable implements StateTransitionListener {
     public void addOrUpdateResultRow(ScanningResult result) {
         Platform.runLater(() -> {
             if (scanningResults.isRegistered(result)) {
-                var idx = scanningResults.update(result);
-                if (idx >= 0 && idx < items.size()) {
-                    // the cells pick the new values up from the model by themselves,
-                    // so no list change and no table refresh is needed here
-                }
+                // the cells pick the new values up from the model by themselves,
+                // so no list change and no table refresh is needed here
+                scanningResults.update(result);
             } else {
                 var idx = items.size();
                 scanningResults.registerAtIndex(idx, result);
