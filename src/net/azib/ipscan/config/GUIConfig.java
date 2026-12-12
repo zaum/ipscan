@@ -136,6 +136,20 @@ public class GUIConfig {
 		preferences.put("columnOrder", String.join(",", fetcherIds));
 	}
 
+	/**
+	 * @return whether the derived Type column is shown in the results table
+	 */
+	public boolean isTypeColumnVisible() {
+		return preferences.getBoolean("typeColumnVisible", true);
+	}
+
+	/**
+	 * Persist the visibility of the derived Type column
+	 */
+	public void setTypeColumnVisible(boolean visible) {
+		preferences.putBoolean("typeColumnVisible", visible);
+	}
+
 	public String getFeederData(String feederId) {
 		return preferences.get("feederData." + feederId, null);
 	}

@@ -55,6 +55,8 @@ public class FXResultTable implements StateTransitionListener {
     private List<Fetcher> currentFetchers = new ArrayList<>();
     private Runnable triggerRescan;
     private boolean initialAutoFitPending = true;
+    /** the column the column visibility menu was opened on, highlighted in that menu */
+    private TableColumnBase<?, ?> columnMenuColumn;
     /** repaints the visible cells from the model a few times per second */
     private final Timeline liveUpdater = new Timeline(
         new KeyFrame(Duration.millis(250), event -> refreshVisibleCells()));
@@ -194,8 +196,12 @@ public class FXResultTable implements StateTransitionListener {
             if (!(e.getTarget() instanceof Node target)) return;
             // walk up from the deepest node under the cursor; if the click happened
             // inside the table header, show the column visibility menu
+            TableColumnHeader clickedHeader = null;
             for (var n = target; n != null; n = n.getParent()) {
+                if (n instanceof TableColumnHeader header) clickedHeader = header;
                 if (n.getStyleClass().contains("column-header-background")) {
+                    // remember the column the menu is opened on, so it can be highlighted
+                    columnMenuColumn = clickedHeader != null ? clickedHeader.getTableColumn() : null;
                     columnVisibilityMenu.show(tableView, e.getScreenX(), e.getScreenY());
                     e.consume();
                     return;
@@ -622,17 +628,19 @@ public class FXResultTable implements StateTransitionListener {
             }
             // derived column, not bound to a fetcher: it combines hostname, ports and vendor.
             // placed after the hostname, so it stays visible without scrolling
-            var typeColumn = createTypeColumn();
-            var hostnameIndex = -1;
-            for (var i = 0; i < tableView.getColumns().size(); i++) {
-                if (tableView.getColumns().get(i).getUserData() instanceof Fetcher fetcher
-                    && HostnameFetcher.ID.equals(fetcher.getId())) {
-                    hostnameIndex = i;
-                    break;
+            if (guiConfig.isTypeColumnVisible()) {
+                var typeColumn = createTypeColumn();
+                var hostnameIndex = -1;
+                for (var i = 0; i < tableView.getColumns().size(); i++) {
+                    if (tableView.getColumns().get(i).getUserData() instanceof Fetcher fetcher
+                        && HostnameFetcher.ID.equals(fetcher.getId())) {
+                        hostnameIndex = i;
+                        break;
+                    }
                 }
+                if (hostnameIndex >= 0) tableView.getColumns().add(hostnameIndex + 1, typeColumn);
+                else tableView.getColumns().add(typeColumn);
             }
-            if (hostnameIndex >= 0) tableView.getColumns().add(hostnameIndex + 1, typeColumn);
-            else tableView.getColumns().add(typeColumn);
 
             syncItems();
             installAutoFitHandler();
@@ -1028,20 +1036,47 @@ public class FXResultTable implements StateTransitionListener {
 
     /**
      * Rebuilds the items of the column visibility (toggle) menu, so check marks
-     * always reflect the current visibility of the columns.
+     * always reflect the current visibility of the columns. The visible columns come
+     * first, in their visual order and with the very same labels as their headers,
+     * followed by the currently hidden ones. The column the menu was opened on is
+     * marked with a style class, so it can be shown in bold.
      */
     private void rebuildColumnVisibilityMenu(ContextMenu menu) {
         menu.getItems().clear();
-        var registered = fetcherRegistry.getRegisteredFetchers();
         var selected = fetcherRegistry.getSelectedFetchers();
 
-        for (var fetcher : registered) {
-            // the IP column must always remain visible, so it is not offered as a toggle option
+        for (var column : tableView.getColumns()) {
+            var label = column.getText();
+            if (label == null || label.isEmpty()) continue; // the auto-fit button column
+
+            var item = new CheckMenuItem(label);
+            if (column.getUserData() instanceof Fetcher fetcher) {
+                item.setSelected(selected.contains(fetcher));
+                item.setOnAction(ev -> toggleFetcher(fetcher));
+                // the IP column cannot be removed, so it is only listed for completeness
+                item.setDisable(IPFetcher.ID.equals(fetcher.getId()));
+            }
+            else {
+                // the derived Type column can be hidden like any other
+                item.setSelected(true);
+                item.setOnAction(ev -> toggleTypeColumn());
+            }
+            if (column == columnMenuColumn) item.getStyleClass().add("column-menu-current");
+            menu.getItems().add(item);
+        }
+
+        for (var fetcher : fetcherRegistry.getRegisteredFetchers()) {
+            if (selected.contains(fetcher)) continue;
             if (IPFetcher.ID.equals(fetcher.getId())) continue;
 
             var item = new CheckMenuItem(fetcher.getFullName());
-            item.setSelected(selected.contains(fetcher));
             item.setOnAction(ev -> toggleFetcher(fetcher));
+            menu.getItems().add(item);
+        }
+
+        if (!guiConfig.isTypeColumnVisible()) {
+            var item = new CheckMenuItem(Labels.getLabel("column.type"));
+            item.setOnAction(ev -> toggleTypeColumn());
             menu.getItems().add(item);
         }
     }
@@ -1059,6 +1094,11 @@ public class FXResultTable implements StateTransitionListener {
             .toArray(String[]::new);
         fetcherRegistry.updateSelectedFetchers(ids);
         scanningResults.syncFetchers(newSelection);
+        rebuildColumns();
+    }
+
+    private void toggleTypeColumn() {
+        guiConfig.setTypeColumnVisible(!guiConfig.isTypeColumnVisible());
         rebuildColumns();
     }
 

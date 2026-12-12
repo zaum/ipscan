@@ -630,6 +630,11 @@
     -fx-text-fill: -fx-cyan;
 }
 
+/* the column the context menu was opened on */
+.context-menu .menu-item.column-menu-current .label {
+    -fx-font-weight: 700;
+}
+
 /* Adapter picker: arrow and dimmed addresses */
 .combo-arrow {
     -fx-text-fill: -fx-cyan-dim;
