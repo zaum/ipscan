@@ -594,10 +594,9 @@ public class FXMainMenu {
         var table = resultTable.getTableView();
         var r = table.getSelectionModel().getSelectedItem();
         if (r == null) return;
-        var index = table.getSelectionModel().getSelectedIndex();
         var stage = stageSupplier.get();
         if (stage == null) return;
-        new FXDetailsDialog(Config.getConfig().forGUI(), new CommentsConfig(Config.getConfig()), scanningResults, resultTable, r, index).open(stage);
+        new FXDetailsDialog(Config.getConfig().forGUI(), new CommentsConfig(Config.getConfig()), scanningResults, resultTable, r).open(stage);
     }
 
     private void copyDetails() {
@@ -747,12 +746,18 @@ public class FXMainMenu {
         dialog.showAndWait().ifPresent(text -> {
             if (text.isEmpty()) return;
             var table = resultTable.getTableView();
-            int start = table.getSelectionModel().getSelectedIndex() + 1;
+            // start from the model index of the selected row: the table may show a
+            // filtered view whose indices differ from the model's
+            var selected = table.getSelectionModel().getSelectedItem();
+            int start = selected != null ? resultTable.getModelIndex(selected) + 1 : 0;
             if (start <= 0) start = 0;
             var idx = scanningResults.findText(text, start);
             if (idx >= 0) {
-                table.getSelectionModel().select(idx);
-                table.scrollTo(idx);
+                // select by object, so the correct row is highlighted even when a
+                // filter is active (a row hidden by the filter cannot be selected)
+                var found = scanningResults.getResult(idx);
+                table.getSelectionModel().select(found);
+                table.scrollTo(found);
             } else {
                 showAlert(lbl("menu.goto.find"), lbl("text.find.notFound"));
             }

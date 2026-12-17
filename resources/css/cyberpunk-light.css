@@ -38,7 +38,8 @@
 .opener-arrow:hover,
 .status-dot.dead,
 .status-dot.alive,
-.status-dot.ports {
+.status-dot.ports,
+.table-cell.star-on {
     -fx-effect: null;
 }
 

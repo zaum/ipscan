@@ -248,10 +248,16 @@ public class ScanningResultList implements Iterable<ScanningResult> {
 	 * Sorts by the specified column index.
 	 */
 	public synchronized void sort(int columnIndex, boolean ascending) {
-		// setup comparator
-		var comparator = resultsComparator.byIndex(columnIndex, ascending);
+		sort(resultsComparator.byIndex(columnIndex, ascending));
+	}
+
+	/**
+	 * Sorts by an arbitrary comparator, then rebuilds the address indexes,
+	 * so that view indices stay aligned with the model.
+	 */
+	public synchronized void sort(Comparator<ScanningResult> comparator) {
 		resultList.sort(comparator);
-		
+
 		// now rebuild indexes
 		resultIndexes = new HashMap<>(RESULT_LIST_INITIAL_SIZE);
 		for (var i = 0; i < resultList.size(); i++) {

@@ -40,6 +40,7 @@ public class FXMainWindow implements ScanningProgressCallback {
     private HBox controlsBar;
     private javafx.scene.control.ComboBox<String> feederCombo;
     private VBox feederPanel;
+    private TextField filterField;
 
     private ScannerDispatcherThreadFactory scannerThreadFactory;
     private ScannerDispatcherThread scannerThread;
@@ -167,7 +168,28 @@ public class FXMainWindow implements ScanningProgressCallback {
 
         feederPanel = feederRegistry.getContainer();
 
-        bar.getChildren().addAll(scanButton, feederCombo, feederPanel);
+        // live filter field, placed right after the scan button: typing narrows
+        // the result list immediately, matching any field's content. The x at the
+        // right end of the field clears the text.
+        filterField = new TextField();
+        filterField.setPromptText(Labels.getLabel("filter.prompt"));
+        filterField.getStyleClass().addAll("controls-field", "filter-field");
+        filterField.setPrefWidth(200);
+        filterField.textProperty().addListener((obs, old, text) -> resultTable.setFilterText(text));
+
+        var clearFilter = new Label("×");
+        clearFilter.getStyleClass().add("filter-clear");
+        clearFilter.visibleProperty().bind(filterField.textProperty().isNotEmpty());
+        clearFilter.setOnMouseClicked(e -> {
+            filterField.clear();
+            filterField.requestFocus();
+        });
+
+        var filterBox = new StackPane(filterField, clearFilter);
+        StackPane.setAlignment(clearFilter, javafx.geometry.Pos.CENTER_RIGHT);
+        StackPane.setMargin(clearFilter, new javafx.geometry.Insets(0, 8, 0, 0));
+
+        bar.getChildren().addAll(scanButton, filterBox, feederCombo, feederPanel);
 
         return bar;
     }

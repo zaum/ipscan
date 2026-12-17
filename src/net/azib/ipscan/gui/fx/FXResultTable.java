@@ -8,6 +8,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.control.skin.TableColumnHeader;
@@ -34,6 +35,8 @@ import net.azib.ipscan.fetchers.*;
 import java.net.InetAddress;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -44,13 +47,23 @@ import java.util.Optional;
 public class FXResultTable implements StateTransitionListener {
 
     private final TableView<ScanningResult> tableView;
+    /** the full result list, always kept 1:1 with the model (same order and indices) */
     private final ObservableList<ScanningResult> items = FXCollections.observableArrayList();
+    /** the view shown in the table: the full list narrowed by the live filter text */
+    private final FilteredList<ScanningResult> filteredItems = new FilteredList<>(items, r -> true);
+    private String filterText = "";
     private final ScanningResultList scanningResults;
     private final GUIConfig guiConfig;
     private final FetcherRegistry fetcherRegistry;
     private final StateMachine stateMachine;
     private final DefaultOpenerConfig defaultOpenerConfig;
     private final CommentsConfig commentsConfig;
+    private final StarredConfig starredConfig;
+
+    private static final String STAR_ON = "★";
+    private static final String STAR_OFF = "☆";
+    /** pseudo fetcher id of the favorites star column, used in the persisted column order */
+    private static final String STAR_COLUMN_ID = "favorites";
 
     private List<Fetcher> currentFetchers = new ArrayList<>();
     private Runnable triggerRescan;
@@ -69,7 +82,8 @@ public class FXResultTable implements StateTransitionListener {
         ScanningResultList scanningResultList,
         StateMachine stateMachine,
         DefaultOpenerConfig defaultOpenerConfig,
-        CommentsConfig commentsConfig
+        CommentsConfig commentsConfig,
+        StarredConfig starredConfig
     ) {
         this.guiConfig = guiConfig;
         this.fetcherRegistry = fetcherRegistry;
@@ -77,9 +91,10 @@ public class FXResultTable implements StateTransitionListener {
         this.stateMachine = stateMachine;
         this.defaultOpenerConfig = defaultOpenerConfig;
         this.commentsConfig = commentsConfig;
+        this.starredConfig = starredConfig;
 
         tableView = new TableView<>();
-        tableView.setItems(items);
+        tableView.setItems(filteredItems);
         tableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         tableView.setTableMenuButtonVisible(false);
 
@@ -107,6 +122,16 @@ public class FXResultTable implements StateTransitionListener {
             var sortOrder = t.getSortOrder();
             if (sortOrder.isEmpty()) return true;
             var col = (TableColumn<ScanningResult, String>) sortOrder.get(0);
+            if (isStarColumn(col)) {
+                // ascending puts the starred rows first (★ sorts before ☆), ties broken by IP
+                boolean ascending = col.getSortType() != TableColumn.SortType.DESCENDING;
+                var byStar = Comparator.comparing((ScanningResult r) -> starredConfig.isStarred(r))
+                    .thenComparing(r -> String.valueOf(r.getValues().get(0)));
+                scanningResults.sort(ascending ? byStar.reversed() : byStar);
+                // re-align the view with the model so indices used by goto/find/export/delete match
+                syncItems();
+                return true;
+            }
             var fetcher = (Fetcher) col.getUserData();
             if (fetcher != null) {
                 var modelIndex = scanningResults.getFetcherIndex(fetcher.getId());
@@ -320,24 +345,25 @@ public class FXResultTable implements StateTransitionListener {
 
     private void deleteSelected() {
         if (!stateMachine.inState(ScanningState.IDLE)) return;
-        var sel = tableView.getSelectionModel().getSelectedIndices();
+        var sel = tableView.getSelectionModel().getSelectedItems();
         if (sel.isEmpty()) return;
-        var sorted = new ArrayList<>(sel);
-        sorted.sort(java.util.Collections.reverseOrder());
-        int[] indices = new int[sorted.size()];
-        for (var i = 0; i < sorted.size(); i++) indices[i] = sorted.get(i);
+        // the table may show a filtered view, so map the selected rows to their
+        // indices in the full items list, which match the model indices
+        var indices = sel.stream()
+            .mapToInt(r -> items.indexOf(r))
+            .filter(i -> i >= 0)
+            .sorted()
+            .toArray();
+        if (indices.length == 0) return;
         scanningResults.remove(indices);
-        for (var idx : sorted) {
-            items.remove(idx.intValue());
-        }
+        syncItems();
     }
 
     private void showDetails() {
         var r = tableView.getSelectionModel().getSelectedItem();
         if (r == null) return;
-        var index = tableView.getSelectionModel().getSelectedIndex();
         var stage = tableView.getScene() != null ? (javafx.stage.Stage) tableView.getScene().getWindow() : null;
-        new FXDetailsDialog(guiConfig, commentsConfig, scanningResults, this, r, index).open(stage);
+        new FXDetailsDialog(guiConfig, commentsConfig, scanningResults, this, r).open(stage);
     }
 
     private void rebuildOpenersMenu(Menu menu) {
@@ -379,13 +405,16 @@ public class FXResultTable implements StateTransitionListener {
     private void setDefaultOpener(String openerName) {
         var sel = tableView.getSelectionModel().getSelectedItems();
         if (sel.isEmpty()) return;
+        var selected = new ArrayList<>(sel);
         var openersConfig = Config.getConfig().forOpeners();
-        for (var r : sel) {
+        for (var r : selected) {
             defaultOpenerConfig.set(r.getAddress().getHostAddress(), openerName);
             var openerIdx = scanningResults.getFetcherIndex(OpenerColumnFetcher.ID);
             if (openerIdx >= 0) r.setValue(openerIdx, openerName);
         }
-        Platform.runLater(() -> refreshResult(tableView.getSelectionModel().getSelectedIndex()));
+        Platform.runLater(() -> {
+            for (var r : selected) refreshResult(r);
+        });
     }
 
     private void openByDefaultOpener() {
@@ -570,10 +599,44 @@ public class FXResultTable implements StateTransitionListener {
         this.triggerRescan = triggerRescan;
     }
 
-    public void refreshResult(int index) {
-        if (index >= 0 && index < items.size()) {
-            var r = items.get(index);
-            items.set(index, r);
+    /**
+     * Sets the live filter text and re-filters the displayed rows immediately.
+     * Matching is case-insensitive and checks every field of the result (IP,
+     * MAC and all fetcher values). Only the table's view is filtered: the model
+     * and the full items list stay complete, so clearing the text brings the
+     * hidden rows back.
+     */
+    public void setFilterText(String text) {
+        filterText = text == null ? "" : text.trim().toLowerCase();
+        filteredItems.setPredicate(this::matchesFilter);
+    }
+
+    private boolean matchesFilter(ScanningResult r) {
+        if (filterText.isEmpty()) return true;
+        if (r.getAddress().getHostAddress().toLowerCase().contains(filterText)) return true;
+        if (r.getMac() != null && r.getMac().toLowerCase().contains(filterText)) return true;
+        for (var value : r.getValues()) {
+            if (value != null && value.toString().toLowerCase().contains(filterText)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * @return the index of the result in the full items list, which matches the
+     * model index (the table may show a filtered view with different indices)
+     */
+    public int getModelIndex(ScanningResult result) {
+        return items.indexOf(result);
+    }
+
+    /**
+     * Repaints the row of the given result. Looks the row up by identity, so it
+     * stays correct while a filter is active.
+     */
+    public void refreshResult(ScanningResult result) {
+        var idx = items.indexOf(result);
+        if (idx >= 0) {
+            items.set(idx, result);
         }
     }
 
@@ -619,12 +682,32 @@ public class FXResultTable implements StateTransitionListener {
                 ordered.add(0, ipFetcher);
             }
 
-            // fixed leading column whose header button auto-sizes all columns
+            // fixed leading utility column whose header button auto-sizes all columns
             tableView.getColumns().add(createAutoFitButtonColumn());
 
-            for (var fetcher : ordered) {
-                var col = createColumn(fetcher);
-                tableView.getColumns().add(col);
+            // The favorites star column is a first-class column: reorderable and sortable.
+            // Its position is persisted in the column order under STAR_COLUMN_ID. The auto-fit
+            // button column is never saved, so the saved index of the star equals the number of
+            // fetcher columns preceding it. Default: second column, right after the auto-fit
+            // button and before the IP column.
+            var starPos = 0;
+            if (savedOrder != null) {
+                for (var i = 0; i < savedOrder.length; i++) {
+                    if (STAR_COLUMN_ID.equals(savedOrder[i])) {
+                        starPos = i;
+                        break;
+                    }
+                }
+            }
+            starPos = Math.max(0, Math.min(starPos, ordered.size()));
+
+            for (var i = 0; i <= ordered.size(); i++) {
+                if (i == starPos && guiConfig.isStarColumnVisible()) {
+                    tableView.getColumns().add(createStarColumn());
+                }
+                if (i < ordered.size()) {
+                    tableView.getColumns().add(createColumn(ordered.get(i)));
+                }
             }
             // derived column, not bound to a fetcher: it combines hostname, ports and vendor.
             // placed after the hostname, so it stays visible without scrolling
@@ -703,6 +786,52 @@ public class FXResultTable implements StateTransitionListener {
         }
     }
 
+    /**
+     * @return true if the column is the favorites star column. Identified by its style
+     * class, because its userData is null, just like the auto-fit button column's.
+     */
+    private static boolean isStarColumn(TableColumnBase<?, ?> col) {
+        return col.getStyleClass().contains("star-column");
+    }
+
+    /**
+     * Column showing a clickable star icon on every row: pale gray outline star
+     * when the host is not a favorite, filled glowing star when it is. The state
+     * is persisted in StarredConfig (keyed by MAC/IP), so it is restored
+     * automatically on rescan and restart.
+     *
+     * A first-class column like the fetcher columns: reorderable (its position is
+     * saved in the column order under {@link #STAR_COLUMN_ID}) and sortable
+     * (clicking the header groups the favorites). It has no fetcher and an empty
+     * header text, so it stays out of the column visibility menu and is always
+     * visible. Fixed width, like the auto-fit button column.
+     */
+    private TableColumn<ScanningResult, String> createStarColumn() {
+        var col = new TableColumn<ScanningResult, String>();
+        col.getStyleClass().add("star-column");
+        col.setMinWidth(40);
+        col.setPrefWidth(40);
+        col.setMaxWidth(40);
+        col.setResizable(false);
+        col.setReorderable(true);
+        col.setSortable(true);
+        col.setUserData(null);
+
+        var headerStar = new Label(STAR_ON);
+        headerStar.setMaxWidth(38);
+        headerStar.setMouseTransparent(true); // let clicks reach the header, so sorting works
+        col.setGraphic(headerStar);
+
+        col.setCellValueFactory(cd -> {
+            var result = cd.getValue();
+            if (result == null) return new ReadOnlyObjectWrapper<>("");
+            return new ReadOnlyObjectWrapper<>(starredConfig.isStarred(result) ? STAR_ON : STAR_OFF);
+        });
+
+        col.setCellFactory(c -> new StarCell());
+        return col;
+    }
+
     private TableColumn<ScanningResult, String> createAutoFitButtonColumn() {
         var col = new TableColumn<ScanningResult, String>();
         col.getStyleClass().add("autofit-button");
@@ -734,11 +863,29 @@ public class FXResultTable implements StateTransitionListener {
 
     private void saveColumnOrder() {
         try {
-            var ids = tableView.getColumns().stream()
-                .filter(col -> col.getUserData() instanceof Fetcher)
-                .map(col -> ((Fetcher) col.getUserData()).getId())
-                .toArray(String[]::new);
-            guiConfig.setColumnOrder(ids);
+            var ids = new ArrayList<>(tableView.getColumns().stream()
+                .map(col -> {
+                    if (col.getUserData() instanceof Fetcher fetcher) return fetcher.getId();
+                    if (isStarColumn(col)) return STAR_COLUMN_ID;
+                    return null; // the auto-fit button column is never saved
+                })
+                .filter(Objects::nonNull)
+                .toList());
+
+            // a hidden star column is absent from the table, so keep its last known
+            // position from the previous saved order: showing it again must not lose
+            // the position the user dragged it to
+            if (!guiConfig.isStarColumnVisible()) {
+                var previous = guiConfig.getColumnOrder();
+                if (previous != null) {
+                    var oldIndex = Arrays.asList(previous).indexOf(STAR_COLUMN_ID);
+                    if (oldIndex >= 0) {
+                        ids.add(Math.min(oldIndex, ids.size()), STAR_COLUMN_ID);
+                    }
+                }
+            }
+
+            guiConfig.setColumnOrder(ids.toArray(new String[0]));
         }
         catch (Exception e) {
             // never let persistence break the UI thread
@@ -1046,6 +1193,17 @@ public class FXResultTable implements StateTransitionListener {
         var selected = fetcherRegistry.getSelectedFetchers();
 
         for (var column : tableView.getColumns()) {
+            // the favorites star column has an empty header text (its header is a star
+            // graphic), so it must be handled before the empty-text skip below
+            if (isStarColumn(column)) {
+                var starItem = new CheckMenuItem(Labels.getLabel("column.favorites"));
+                starItem.setSelected(true);
+                starItem.setOnAction(ev -> toggleStarColumn());
+                if (column == columnMenuColumn) starItem.getStyleClass().add("column-menu-current");
+                menu.getItems().add(starItem);
+                continue;
+            }
+
             var label = column.getText();
             if (label == null || label.isEmpty()) continue; // the auto-fit button column
 
@@ -1079,6 +1237,12 @@ public class FXResultTable implements StateTransitionListener {
             item.setOnAction(ev -> toggleTypeColumn());
             menu.getItems().add(item);
         }
+
+        if (!guiConfig.isStarColumnVisible()) {
+            var item = new CheckMenuItem(Labels.getLabel("column.favorites"));
+            item.setOnAction(ev -> toggleStarColumn());
+            menu.getItems().add(item);
+        }
     }
 
     private void toggleFetcher(Fetcher fetcher) {
@@ -1099,6 +1263,11 @@ public class FXResultTable implements StateTransitionListener {
 
     private void toggleTypeColumn() {
         guiConfig.setTypeColumnVisible(!guiConfig.isTypeColumnVisible());
+        rebuildColumns();
+    }
+
+    private void toggleStarColumn() {
+        guiConfig.setStarColumnVisible(!guiConfig.isStarColumnVisible());
         rebuildColumns();
     }
 
@@ -1179,6 +1348,45 @@ public class FXResultTable implements StateTransitionListener {
             var text = value == null ? null : value.toString();
             if (Objects.equals(text, getItem())) return;
             updateItem(text, false);
+        }
+    }
+
+    /**
+     * Cell rendering the clickable favorite star. A single click toggles the
+     * state and persists it immediately; the periodic refreshFromModel() keeps
+     * it in sync with StarredConfig afterwards. Clicks are consumed here, so
+     * they never reach the row handler (no details dialog on double-click).
+     */
+    class StarCell extends ResultCell {
+        StarCell() {
+            getStyleClass().add("star-cell");
+            setCursor(javafx.scene.Cursor.HAND);
+            setOnMouseClicked(e -> {
+                if (isEmpty()) return;
+                var row = getTableRow() != null ? getTableRow().getItem() : null;
+                if (row == null) return;
+                e.consume();
+                if (e.getClickCount() > 1) return; // a double-click toggles only once
+                toggleStar(row);
+            });
+        }
+
+        private void toggleStar(ScanningResult result) {
+            var newState = !starredConfig.isStarred(result);
+            starredConfig.setStarred(result, newState);
+            updateItem(newState ? STAR_ON : STAR_OFF, false);
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            getStyleClass().removeAll("star-on", "star-off");
+            if (empty || item == null || item.isEmpty()) {
+                setText(null);
+                return;
+            }
+            setText(item);
+            getStyleClass().add(STAR_ON.equals(item) ? "star-on" : "star-off");
         }
     }
 

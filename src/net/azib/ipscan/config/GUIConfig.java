@@ -150,6 +150,20 @@ public class GUIConfig {
 		preferences.putBoolean("typeColumnVisible", visible);
 	}
 
+	/**
+	 * @return whether the favorites star column is shown in the results table
+	 */
+	public boolean isStarColumnVisible() {
+		return preferences.getBoolean("starColumnVisible", true);
+	}
+
+	/**
+	 * Persist the visibility of the favorites star column
+	 */
+	public void setStarColumnVisible(boolean visible) {
+		preferences.putBoolean("starColumnVisible", visible);
+	}
+
 	public String getFeederData(String feederId) {
 		return preferences.get("feederData." + feederId, null);
 	}

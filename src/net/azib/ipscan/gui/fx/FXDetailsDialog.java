@@ -27,22 +27,19 @@ public class FXDetailsDialog {
     private final ScanningResultList scanningResults;
     private final FXResultTable resultTable;
     private final ScanningResult result;
-    private final int resultIndex;
 
     public FXDetailsDialog(
         GUIConfig guiConfig,
         CommentsConfig commentsConfig,
         ScanningResultList scanningResults,
         FXResultTable resultTable,
-        ScanningResult result,
-        int resultIndex
+        ScanningResult result
     ) {
         this.guiConfig = guiConfig;
         this.commentsConfig = commentsConfig;
         this.scanningResults = scanningResults;
         this.resultTable = resultTable;
         this.result = result;
-        this.resultIndex = resultIndex;
     }
 
     public void open(Stage owner) {
@@ -83,7 +80,7 @@ public class FXDetailsDialog {
             var commentIdx = scanningResults.getFetcherIndex(CommentFetcher.ID);
             if (commentIdx >= 0 && commentIdx < result.getValues().size()) {
                 result.setValue(commentIdx, value);
-                resultTable.refreshResult(resultIndex);
+                resultTable.refreshResult(result);
             }
         });
 

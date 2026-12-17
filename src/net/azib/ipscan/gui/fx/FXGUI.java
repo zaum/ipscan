@@ -64,7 +64,7 @@ public class FXGUI extends Application {
 
         var scanner = new net.azib.ipscan.core.Scanner(fetcherRegistry);
 
-        var resultTable = new FXResultTable(guiConfig, fetcherRegistry, scanningResults, stateMachine, config.forDefaultOpeners(), new CommentsConfig(config));
+        var resultTable = new FXResultTable(guiConfig, fetcherRegistry, scanningResults, stateMachine, config.forDefaultOpeners(), new CommentsConfig(config), new StarredConfig(config));
         var statusBar = new FXStatusBar(guiConfig, scannerConfig, stateMachine, resultTable);
         var exporterRegistry = staticInjector.require(ExporterRegistry.class);
         var pingerRegistry = staticInjector.require(PingerRegistry.class);
